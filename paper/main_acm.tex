@@ -157,6 +157,50 @@ failures; \textbf{Bhammer} is compared with B and C; and the \textbf{B$\to$C cro
 B attempt whose code compiled but whose proof failed through C's code-only pipeline. The held-out split is
 analysed once and separately, as a replication.
 
+\section{System Design and Architecture}
+\label{sec:arch}
+\textbf{Design drivers.} Four requirements pull the design in different directions. \textbf{D1}: the judge cannot be fooled (small models emit \texttt{sorry},
+new axioms, edited specifications and loops, all as text we must execute). \textbf{D2}: the comparison is fair (nothing but the proof source and the feedback may differ between
+conditions). \textbf{D3}: the study is reproducible and was not tuned on its answer. \textbf{D4}: it runs on small hardware in days (a cold Lean check of a Mathlib file takes
+25 to 40\,s; the study needs hundreds of thousands). Every design decision in \cref{tab:decisions} answers one of these and has an architecture decision record
+(ADR) in \texttt{docs/adr/} with the alternatives and their costs.
+
+\input{fig_arch}
+
+\textbf{Architecture.} The harness is a Python package of about 5,400 lines in eight layers (CLI, driver, condition protocols, agent, judge, benchmark, analysis, configuration). One rule
+carries the design: the \emph{agent} layer (prompts, model client) and the \emph{judge} layer (Lean verification) never import each other. They meet only in the protocols, through two small
+typed interfaces, and a test fails the build if the rule is broken (\cref{fig:arch}). A model therefore cannot influence how it is judged, and every protocol is testable with fake models and
+fake judges. Verification is ordered by trust and by cost (ADR~0007, 0010): nothing the model wrote is executed before the static scan; the expensive tactics run only on code that already passes
+every test; and our own Lean server loads Mathlib once per worker, so a check takes about 0.6\,s instead of 25 to 40\,s. Every number is a projection of an append-only log: resuming is
+``skip what is there'', and analysis is a pure function of the logs.
+
+\textbf{Implementation and evidence.} Lean 4.24.0 with Mathlib v4.24.0, llama.cpp at a pinned commit serving 4-bit GGUF models, and VERINA at a pinned commit. The test suite has 103 unit tests and 24 Lean
+integration tests (no \texttt{sorry}, extra axiom, edited specification or hung process gives a false success). Continuous integration re-checks the freeze, runs the tests and regenerates
+every file under \texttt{results/} from the committed logs on each push, and all 1,858 logged successes were re-verified afterwards on a second machine and operating system.
+
+\begin{table*}[t]
+\centering\small
+\caption{Key design decisions. Each row answers a design driver (D1 to D4) and has an ADR in \texttt{docs/adr/}; the cost is what we accepted.}
+\label{tab:decisions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+ADR & Decision & Alternative rejected & Why, and the cost accepted \\
+\midrule
+0001 & Model writes code only; a frozen tactic portfolio proves the spec (C) & Model writes the proof; model-chosen tactics & No tunable component between model and proof (D2). Cost: only what the tactics reach is provable; recursion is the gap. \\
+0002 & Controls: BP, C-plain, S, Bhammer, B\_noauto & Compare C against B only & Pre-empts ``B is a strawman'', ``C only reverts the bug'', ``the hint does the work''. Cost: extra GPU time. \\
+0003, 0012 & Task family is the unit; family-level splits; held-out run once & Pool runs; random split by instance & Instances of a family are not independent (D3). Cost: fewer units, less power for C vs BP. \\
+0004 & Natural bugs from other models, mutants as fallback, rule fixed in advance & Mutants only & Realism without bending the pool rule after seeing the count. Cost: thin natural pool (33 families). \\
+0005 & Hidden tests with Lean-proved preconditions, never shown & Trust the proof alone & A proof certifies only its spec (D1). Cost: five families got no hidden tests (D-5). \\
+0006 & Frozen two-tier portfolio, budgeted in heartbeats & Wall-clock limits; a goal classifier & Heartbeats are deterministic; a classifier is an unregistered degree of freedom (D2, D3). \\
+0007 & Static scan before Lean; locked regions re-emitted and hashed & Trust Lean alone & Fail closed: hostile text is never executed (D1). Cost: some honest output rejected as malformed. \\
+0008 & One matched budget; time cap 240 to 600\,s & Per-condition budgets & Only fair comparison; the pilot showed 240\,s stopped 11.9\% of B runs and 0\% of C runs. \\
+0009, 0010 & Small 4-bit models; own Lean server; one machine for every step & Full precision; Lean per file & Speed and one environment (D4). Cost: results hold for 4-bit models only. \\
+0011 & Pre-registration: hashed freeze, deviation log & Informal protocol & Makes ``not tuned on the result'' machine-checkable (D3). Cost: every later change is disclosed (D-1 to D-8). \\
+0013--0016 & Shaping vs reverting from logged data; energy calibration; audit; independent re-checking & Judge mechanism by hand; trust the logs & Mechanism visible by construction; numbers checkable by anyone (D3). \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
 \section{Pre-registration, Freeze and Deviations}
 \label{sec:prereg}
 \textbf{One environment for everything.} Every step of the study ran on one 48\,GB MIG slice (2g.48gb) of an
@@ -257,7 +301,7 @@ the mutant constant \texttt{2} $\to$ \texttt{1}). Fourteen more cases are in \te
 \subsection{RQ3: structured hint vs plain retry}
 \resRQThreeText
 
-\subsection{RQ4: which code shapes automation proves}
+\subsection{RQ4: which code shapes automation proves, and where it fails}
 \resRQFourText
 
 \subsection{RQ5: costs, scale and the proof specialist}
@@ -305,7 +349,7 @@ split and is never pooled with the study.
 held-out split replicates it, but neither widens the benchmark; larger models, full precision and
 repository-scale Lean are future work.
 \textbf{Natural bugs.} Only 33 \texttt{main} families carry a natural bug, so the confirmatory pool is mostly
-mutants. Natural-only results point the same way (\cref{tab:robust}) but are small; more natural bugs would need
+mutants. Natural-only results point the same way (\texttt{results/exploratory\_shaping.md}) but are small; more natural bugs would need
 new runs and a new pre-registration.
 \textbf{C vs BP.} The comparison is underpowered by VERINA's size (0.08 for 4B); the 4B tie cannot rule out a
 difference of a few points. The cost and integrity advantages of C (\cref{sec:cvsbp}) do not depend on it.
@@ -321,6 +365,13 @@ every attempt, with its verdict, are, and every logged success was re-verified a
 \paragraph{Artefacts.} The harness, buggy-VERINA dataset with hidden tests, frozen configuration, deviation log
 and all run logs are in the Leanstein repository (\url{https://github.com/amoiba42/Leanstein}). Every
 table regenerates from the committed logs, which continuous integration checks on every push.
+
+\paragraph{Reproducing the demonstration.} Nothing below needs a GPU or a model. (1)~Open the repository's GitHub Actions page: on every push a clean machine checks the freeze
+(\texttt{pre-registration freeze: OK}), runs the unit tests (103 passed) and regenerates every file under \texttt{results/} from the committed logs; a difference fails the build.
+(2)~To run it yourself, \texttt{git clone} the repository and run \texttt{bash scripts/setup.sh --no-lean} (about two minutes), then \texttt{uv run prl analyze --study main,\ldots}
+and \texttt{git status --short results}, which prints nothing when the tables equal the committed ones. (3)~\texttt{bash scripts/setup.sh} followed by \texttt{uv run pytest -m lean} installs Lean
+and Mathlib (about 5\,GB) and runs the 24 integration tests that feed the verifier a \texttt{sorry}, extra axioms, an edited specification and a hung process, and check that none is accepted.
+For a single task, the case catalogue \texttt{docs/code\_shapes.md} shows 15 real before and after repairs with the buggy code, the reference, the verified code, the closing tactic and what B did on the same run.
 
 \FloatBarrier
 \bibliographystyle{ACM-Reference-Format}

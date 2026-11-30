@@ -18,7 +18,7 @@ repairs 28 families that B never repairs for 2B (B: 0 that C misses), and 19 aga
 by C, 2 only by BP). For 4B the two are tied: 33.0\% vs 32.7\% (+0.3\,pp, [$-$2.8, +3.5], $p_\text{Holm}=0.50$; 3
 vs 2 families). The pre-freeze power analysis predicted exactly this: C vs BP had 0.71 power for 2B and 0.08 for
 4B at the available families (\cref{tab:power}), so the 4B tie is reported as a tie, not as evidence of no
-difference. Per-run rates (\cref{tab:rates}) and the per-run outcome labels (\texttt{results/outcomes.csv}) tell the same story.
+difference. Per-run rates (\texttt{results/runs\_flat.csv}) and the per-run outcome labels (\texttt{results/outcomes.csv}) tell the same story.
 No run in any condition was \emph{verified but behaviourally wrong}, the outcome that would expose a weak
 specification. Most failures in the proof-writing conditions are submissions rejected by the static checks;
 they are mostly malformed rather than adversarial (lemmas placed in the helper region, a second definition of
@@ -45,7 +45,7 @@ reverts. Where the reference is provable by the portfolio, C and BP both succeed
 91.1\%; B: 36.6\%). Where it is not, the rates fall for every condition, but C stays ahead of B (4B: 14.2\% vs
 6.0\%; 2B: 7.4\% vs 0.0\%) and level with BP (12.3\%). Restricting the paired family-level test to the 85
 \texttt{main} families whose reference the portfolio cannot prove, so that no success can be a plain revert
-(\cref{tab:robust}, exploratory), C still beats B for every model (2B +10.6\,pp, 4B +7.8\,pp, Gemma +15.3\,pp;
+(\texttt{results/exploratory\_shaping.md}, exploratory), C still beats B for every model (2B +10.6\,pp, 4B +7.8\,pp, Gemma +15.3\,pp;
 $p\le0.002$), and is ahead of BP by +4.3 (2B, $p=0.035$), +1.2 (4B, $p=0.34$) and +7.1\,pp (Gemma, $p=0.055$). The
 headline is therefore not carried by easy cases alone, although rates on these families are about half the
 overall ones. Fifteen real before/after cases, each with the bug, the reference, C's verified code, the closing
@@ -85,7 +85,7 @@ budget to 2 or 4 shows that C's lead is already present at $N=2$ (4B: 21.8\% vs 
 repeats the pattern: C 30.2\% vs B 1.9\% (+28.3\,pp, $p<0.001$) and C vs BP 30.2\% vs 27.4\% (+2.8\,pp, [$-$3.8,
 +9.4], $p=0.29$). \textbf{Proof specialist.} Goedel-Code-Prover-8B, run as a reference in A and B only, verifies
 16.5\% and 20.8\% of runs, below Qwen3.5-4B in C (27.6\%), which has half the parameters and no proof training.
-\textbf{Energy} (estimate, deviation D-4; \cref{tab:energy}). The study's energy counter read the wrong GPU, so
+\textbf{Energy} (estimate, deviation D-4; \texttt{results/rq5\_energy\_estimate.md}). The study's energy counter read the wrong GPU, so
 we calibrated joules per prompt and completion token for each model on our slice after the study. Each model was
 replayed on prompts it had received, at the study's serving settings. C is also the most energy-efficient
 condition: for Qwen3.5-4B it uses 2.6\,kJ per verified repair [2.4, 2.9], against 5.9\,kJ for BP and 13.4\,kJ for
@@ -105,7 +105,7 @@ whose code compiled but whose proof failed through C's code-only pipeline. C's p
 16.8\% and 23.1\% of B's failed runs. None of these candidates passed the proof but failed the tests, so the
 cross-evaluation found no weak specification. In B, the code was often right and the proof was the bottleneck.
 \textbf{Natural bugs only.} Natural bugs cover only 33 \texttt{main} families, which is why the pre-registered
-fallback pool applies. On those families alone (\cref{tab:robust}, exploratory), C beats B for every model (2B
+fallback pool applies. On those families alone (\texttt{results/exploratory\_shaping.md}, exploratory), C beats B for every model (2B
 14.1\% vs 0.0\%, $p=0.031$; 4B 18.2\% vs 0.0\%, $p=0.008$; Gemma 18.2\% vs 0.0\%, $p=0.016$), and C is ahead of BP
 by 5--9\,pp without significance ($p$ from 0.06 to 0.13). Mutants alone reproduce the pooled results. Natural bugs
 are harder for every condition, and the small pool limits what can be said about them beyond the direction.
