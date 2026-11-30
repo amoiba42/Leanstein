@@ -114,7 +114,7 @@ uv run pytest -m lean
 
 Requirement-by-requirement status, with the open items, is in
 [`docs/requirements_check.md`](docs/requirements_check.md). Changes made after the freeze are listed in
-[`prereg/deviations.md`](prereg/deviations.md) (D-1 to D-7). On Windows, clone inside WSL; a checkout that converts
+[`prereg/deviations.md`](prereg/deviations.md) (D-1 to D-8). On Windows, clone inside WSL; a checkout that converts
 line endings would change the bytes that the freeze hashes (the committed `.gitattributes` prevents this).
 
 ## Conditions

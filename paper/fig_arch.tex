@@ -1,0 +1,53 @@
+% System architecture and the flow of one run. Fixed coordinates so no edge crosses a box.
+\begin{figure*}[t]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=10mm, minimum width=30mm, inner sep=3pt},
+  inp/.style={box, fill=gray!8},
+  core/.style={box, fill=orange!15},
+  agent/.style={box, fill=blue!10},
+  judge/.style={box, fill=green!10},
+  outp/.style={box, fill=violet!8},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  num/.style={circle, fill=orange!60, text=white, inner sep=1pt, font=\scriptsize\bfseries, minimum size=4mm}]
+% input column and driver
+\node[inp]   (prereg) at (0, 4.6)  {\texttt{prereg/}: frozen inputs\\+ SHA-256 hash check};
+\node[inp]   (data)   at (3.9, 4.6){\texttt{data/}: families, bugs,\\hidden tests, splits};
+\node[inp]   (cli)    at (0, 2.4)  {Researcher\\\texttt{prl} CLI};
+\node[core]  (driver) at (3.9, 2.4){\textbf{Driver}\\plan, schedule, resume};
+\node[core]  (proto)  at (8.2, 2.4){\textbf{Condition protocols}\\A, B, BP, C, C-plain, S, Bhammer\\budget + feedback router};
+% agent side
+\node[agent] (agent)  at (12.5, 4.6){\textbf{Agent layer}\\TaskView, prompts,\\output extraction};
+\node[agent] (model)  at (16.4, 4.6){Model server\\llama.cpp, 4-bit GGUF};
+% judge side
+\node[judge] (judge)  at (12.5, 0.2){\textbf{Judge layer}\\static scan $\to$ compile + tests\\$\to$ portfolio $\to$ axioms};
+\node[judge] (lean)   at (16.4, 0.2){Lean verification pool\\Lean 4.24 + Mathlib};
+% output chain
+\node[outp]   (logs)   at (8.2, 0.2) {Append-only logs\\\texttt{attempts.jsonl}, \texttt{runs.jsonl}};
+\node[outp]   (ana)    at (3.9, 0.2) {\texttt{prl analyze}\\(pure function of the logs)};
+\node[outp]   (res)    at (0, 0.2)   {\texttt{results/} $\to$ paper tables\\CI regenerates + re-verifies};
+% rule box
+\node[box, dashed, draw=red!60!black, font=\scriptsize, minimum width=36mm, fill=white] (rule) at (16.4, 2.4)
+  {Agent and Judge never\\import each other\\(enforced by a test)};
+% arrows
+\draw[arr] (cli) -- node[num]{1} (driver);
+\draw[arr] (prereg.south) -- (0,3.5) -- (3.1,3.5) -- (3.1,2.9);
+\draw[arr] (data) -- (driver);
+\draw[arr] (driver) -- node[num]{2} (proto);
+\draw[arr] (proto.east) -| node[num, pos=0.78]{3} (agent.south);
+\draw[arr] (proto.east) -| node[num, pos=0.78]{4} (judge.north);
+\draw[arr] (agent) -- (model);
+\draw[arr] (judge) -- (lean);
+\draw[arr] (proto) -- node[num]{5} (logs);
+\draw[arr] (logs) -- node[num]{6} (ana);
+\draw[arr] (ana) -- node[num]{7} (res);
+\end{tikzpicture}}
+\caption{System architecture and the flow of one run. (1)~The researcher starts a run with the \texttt{prl} CLI; the driver first checks that no frozen
+input has changed. (2)~The driver expands the plan (split $\times$ condition $\times$ model $\times$ seed $\times$ instance) and hands each run to its condition
+protocol. (3)~The protocol builds a prompt from the \texttt{TaskView} (the only input a prompt can use, so a model never sees the reference or hidden tests) and asks the model for
+candidates. (4)~The judge verifies each candidate: static scan before anything runs, then compile and tests in one Lean request, then the frozen portfolio for candidates that pass every
+test, then the axiom check. The failure kind returns to the protocol as feedback. (5)~Every attempt and run is appended to a log. (6)--(7)~Analysis is a pure function of the logs, and CI
+regenerates every table from them. The Agent and Judge layers meet only inside the protocols, through two typed interfaces.}
+\label{fig:arch}
+\end{figure*}
