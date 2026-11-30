@@ -96,8 +96,8 @@ uv run prl analyze --study pilot --out results/pilot
 uv run prl audit --study main
 ```
 
-Results are in [`results/`](../../results/) (main), [`results/heldout`](../../results/heldout/), [`results/pilot`](../../results/pilot/) and [`results/audit`](../../results/audit/). The audit is an
-automated pre-screen of 333 sampled successes; a human audit is pending (D-3).
+Results are in [`results/`](../../results/) (main), [`results/heldout`](../../results/heldout/), [`results/pilot`](../../results/pilot/) and [`results/audit`](../../results/audit/). The audit of
+333 sampled successes was completed by independent AI reviewers (D-8).
 
 ## Energy calibration (D-4)
 
