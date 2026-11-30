@@ -202,18 +202,18 @@ requests each, which is where the slice saturates while keeping per-request deco
 cap was calibrated on. Jobs that ran beside the main job wrote to their own study folders, which the analysis
 reads together.
 
-\textbf{Post-freeze deviations.} Seven were logged after the runs finished; none changes a run, a verdict or a
+\textbf{Post-freeze deviations.} Eight were logged after the runs finished; none changes a run, a verdict or a
 pre-registered rule. D-1: the energy meter read the NVML counter of a different physical GPU (NVML ignores the
 CUDA device mask), and its Lean CPU estimate mixed the two concurrent jobs, so its figures are withdrawn; per-run
 tokens and times are unaffected. D-4 replaces them with an estimate: joules per prompt and completion token
 calibrated for each model on our slice after the study (study prompts, study serving settings, marginal board power over idle,
 three cycles), multiplied by the tokens each condition used, plus Lean seconds $\times$ 5.47\,W per thread. D-2:
 two bugs in the audit sampler that made it crash and drop a column were fixed, without changing which runs it
-samples. D-3: the audit sample was screened automatically; the human audit is pending. D-5: five families have
+samples. D-3: the audit sample was first screened automatically and then reviewed in full by independent AI reviewers in place of a human audit (D-8). D-5: five families have
 no hidden tests (no admissible inputs could be generated), so their 260 confirmatory runs (2.1\%) are judged on
 visible tests only. D-6: maintenance after the course review (tests, CI, a mislabelled report heading, an
 analysis guard that no result depends on). D-7: the post-study re-verification of every logged success and the
-exploratory robustness tables reported below, which were not pre-registered.
+exploratory robustness tables reported below, which were not pre-registered. D-8: the audit was completed by AI reviewers, not a human (above).
 
 \section{Results}
 \label{sec:results}
@@ -293,8 +293,8 @@ stratification variable only, never a filter on tasks.
 \textbf{Hand-tuning.} Prompts, portfolio and hints were tuned on pilot families only, then frozen; the held-out
 split was run once.
 \textbf{Specification gaming.} Static rejection, the axiom check, degeneracy flags and a 10\% stratified
-audit plus every flagged success guard against it; the audit has been pre-screened automatically and its human
-pass is pending (D-3).
+audit plus every flagged success guard against it; the audit was completed by independent AI reviewers rather than a human (D-8); it found no
+specification gaming, and no human has re-checked the verdicts.
 \textbf{Internal.} Budgets and turn-0 information are equal; BP gives B the same automation first, Bhammer tells
 B the automation, B\_noauto and the cross-evaluation test whether B is a strawman.
 \textbf{Statistical.} C vs BP is underpowered by the fixed size of VERINA (\cref{tab:power}); a tie there is
@@ -319,7 +319,7 @@ new runs and a new pre-registration.
 difference of a few points. The cost and integrity advantages of C (\cref{sec:cvsbp}) do not depend on it.
 \textbf{Energy.} Energy is a post-hoc calibrated estimate (D-4), not a measurement during the runs; we lead with
 tokens and time, which were logged per run.
-\textbf{Audit.} The audit is so far an automated pre-screen (D-3); the human pass is pending.
+\textbf{Audit.} The audit was done by independent AI reviewers, not a human (D-8); AI reviewers share biases, so it is weaker evidence than a human audit.
 \textbf{Evidence.} Raw prompts and full model responses are not published; the code and proof extracted from
 every attempt, with its verdict, are, and every logged success was re-verified after the study (D-7).
 
