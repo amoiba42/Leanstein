@@ -39,7 +39,7 @@ print(f"3. C compile rate: {comp}/{len(call)} attempts = {100*comp/max(1,len(cal
 # 4. >=1 C repair that neither B nor BP finds (same instance, model, seed)
 ok = {(r["instance_id"], r["model"], r["seed"], r["condition"]) for r in runs if r["success"]}
 only_c = sorted({(i, m) for (i, m, s, cnd) in ok if cnd == "C" and (i, m, s, "B") not in ok and (i, m, s, "BP") not in ok})
-print(f"4. C-only repairs (neither B nor BP): {len(only_c)} -> gate >=1 (hand check pending):",
+print(f"4. C-only repairs (neither B nor BP): {len(only_c)} -> gate >=1 (hand check done, see D-8):",
       "PASS (candidates)" if only_c else "FAIL")
 for i, m in only_c[:8]:
     print("     ", m, i)
@@ -48,7 +48,7 @@ for i, m in only_c[:8]:
 succ = [r for r in runs if r["success"]]
 flagged = [r for r in succ if r.get("flags")]
 print(f"5. successes: {len(succ)}; with degeneracy flags: {len(flagged)} -> automated check",
-      "PASS" if not flagged else "REVIEW", "(hand check pending)")
+      "PASS" if not flagged else "REVIEW", "(hand check done, see D-8)")
 
 # 6. cost and infrastructure
 inf = sum(r.get("infer_s_total", 0) for r in runs) / 3600
