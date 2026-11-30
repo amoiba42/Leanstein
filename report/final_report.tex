@@ -1,0 +1,273 @@
+% Final report, at most 8 pages. Plain article layout, burgundy headings, no hyphens in the text.
+\documentclass[11pt,a4paper]{article}
+\input{style}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{burgundy} P.I.G.: Proof Independent Generation}\\[4pt]
+{\large Automation for Structurally Verified Code Patches}\\[10pt]
+Inesh Dheer \qquad Poojitha J \qquad Gracy Garg\\[2pt]
+Team Agents of Ultron, Agentic Software Engineering (CS6.403), IIIT Hyderabad\\[2pt]
+Final report, 30 November 2026\\[2pt]
+\url{https://github.com/amoiba42/Leanstein}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}\noindent
+Small language models that can run on one GPU rarely write valid Lean 4 proofs, yet they often write correct code. We test whether such models produce more verified repairs when they change only the implementation and a fixed portfolio of Lean tactics proves the unchanged specification (condition C), compared with writing the proof themselves (B) and with writing a proof only after the same tactics have been tried (BP). On repair tasks built from VERINA, with budget matched agents, hidden tests whose preconditions are proved in Lean, and a preregistered analysis over task families, C verifies 27.7\% of families against 2.2\% for B with Qwen3.5 2B, and 33.0\% against 17.6\% with Qwen3.5 4B (Holm $p<0.001$). C ties BP at 4B while using about 43\% fewer model tokens per verified repair. The study comprises 12,249 runs, and all 1,858 logged successes were verified again on a second machine.
+\end{abstract}
+
+\section{Problem and significance}
+Verified code generation needs code, a specification and a proof, and the proof is the hard part. On VERINA the best model in the published evaluation reaches 72.6\% correct code but only 4.9\% valid proofs, and the small models that developers can run privately are weaker still. Lean 4 ships automation (\texttt{simp}, \texttt{omega}, \texttt{decide}, \texttt{aesop}, \texttt{grind}) that closes many obligations when the code has a suitable shape. We therefore move the proof burden from the model to the shape of the code: in condition C the model edits only the implementation, and a frozen portfolio must prove the unchanged contract. The model never writes a tactic. This fits the course view of SE 4.0 (Lecture 1), where humans set goals and guardrails, agents act, and the result is verified, and where small models are preferred for cost and energy.
+
+We ask five questions. \textbf{RQ1} (confirmatory): at matched budget, does C reach a higher verified repair rate than B and BP? \textbf{RQ2}: do successes reshape the code for automation or only revert the bug? \textbf{RQ3}: does the structured hint beat a plain retry? \textbf{RQ4}: which code shapes does automation prove? \textbf{RQ5}: what do cost, model size, a second model family and energy change?
+
+The contributions are a budget matched comparison of code only repair with proof writing repair for small models; a mechanism analysis (shaping against reverting, study S, a catalogue of 15 real cases); a buggy VERINA dataset with natural bugs, mutants and hidden tests whose preconditions are proved in Lean; and a fully preregistered protocol with a frozen hash and a public deviation log. Related work repairs proofs (APRIL, APOLLO), restructures or repairs Dafny code with large models (Dissect and Restore, DafnyFix), or supplies benchmarks (VERINA, CLEVER). We do not know of work that repairs code for small models so that fixed Lean automation proves it. We make no novelty claim for compiler feedback, structured repair messages or automated tactics taken alone.
+
+\section{Approach and conditions}
+One repair run proceeds as follows. The model receives the buggy code, the specification and the visible tests through a \texttt{TaskView}. It returns only the implementation region. The judge verifies the candidate, and if verification fails the failure kind (a failing example, the best unsolved goal, a structural hint) comes back as feedback for the next generation, up to 8 generations. This is the propose, execute, observe and retry loop of Lecture 2, with Lean as the tool and the harness deciding what counts as done. A repair is accepted only if the code compiles, passes every visible and hidden test, is proved by the permitted proof source, uses no axioms beyond \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, leaves the locked regions (specification, theorem statement, tests) unchanged, and passes the static scan.
+
+\begin{table}[h]
+\centering\small
+\caption{The conditions. All share the same models, buggy starts, turn 0 information and budget; only the proof source and the feedback differ.}
+\label{tab:conditions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Model writes & Proof from & Purpose \\
+\midrule
+T & nothing & portfolio & Coverage of references, weak specification screen \\
+A & code and proof & model & Single shot lower bound, no feedback \\
+B & code and proof & model & Main control, Lean errors as feedback \\
+BP & code and proof & portfolio first, then model & Separates not writing proofs from having automation \\
+\textbf{C} & code only & portfolio & \textbf{Method under test}, with witness, unsolved goal and hint \\
+C plain & code only & portfolio & Tests the hint (RQ3) with a generic retry \\
+S, S plain & code, from a correct reference & portfolio & Tests deliberate reshaping (RQ2) \\
+Bhammer & code and proof & model & Exploratory, the prompt lists the tactics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System architecture}
+Four requirements drive the design and pull in different directions. \textbf{D1}, the judge cannot be fooled: small models emit \texttt{sorry}, new axioms, edited specifications and infinite loops, all as text we must execute. \textbf{D2}, the comparison is fair: nothing except the proof source and the feedback may differ between conditions. \textbf{D3}, the study is reproducible and was not tuned on its answer: there are about 12,000 runs and many knobs that could be moved after seeing results. \textbf{D4}, it runs on small hardware in days: a cold Lean check of a Mathlib file costs 25 to 40 seconds and we need hundreds of thousands.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bx/.style={draw=black!70, thin, rounded corners=2pt, align=center, font=\small, minimum width=3.9cm, minimum height=1.1cm, inner sep=2pt},
+  inp/.style={bx, fill=greyfill},
+  core/.style={bx, fill=burgundylight, draw=burgundy},
+  agt/.style={bx, fill=white, draw=burgundy, very thick},
+  jdg/.style={bx, fill=white, draw=burgundy, very thick},
+  outb/.style={bx, fill=greyfill},
+  ext/.style={bx, fill=white, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick, color=black!70},
+  num/.style={circle, fill=burgundy, text=white, inner sep=0.6pt, font=\bfseries\scriptsize, minimum size=3.8mm}]
+\node[inp]  (pre)  at (0,3.0)    {\textbf{prereg/}\\frozen inputs, SHA256 check};
+\node[inp]  (dat)  at (4.7,3.0)   {\textbf{data/}\\families, bugs, hidden tests};
+\node[agt]  (agt)  at (9.4,3.0)   {\textbf{Agent layer}\\TaskView, prompts, extraction};
+\node[ext]  (mod)  at (14.1,3.0)  {\textbf{Model server}\\llama.cpp, 4 bit GGUF};
+\node[inp]  (cli)  at (0,1.35)    {\textbf{Researcher}\\prl command line};
+\node[core] (drv)  at (4.7,1.35)  {\textbf{Driver}\\plan, schedule, resume};
+\node[core] (pro)  at (9.4,1.35)  {\textbf{Condition protocols}\\budget and feedback router};
+\node[jdg]  (jud)  at (14.1,1.35) {\textbf{Judge layer}\\scan, compile and tests,\\portfolio, axioms};
+\node[outb] (res)  at (0,-0.3)    {\textbf{results/ and tables}\\regenerated by CI};
+\node[outb] (ana)  at (4.7,-0.3)  {\textbf{prl analyze}\\pure function of the logs};
+\node[outb] (log)  at (9.4,-0.3)  {\textbf{Append only logs}\\attempts and runs};
+\node[ext]  (lea)  at (14.1,-0.3) {\textbf{Lean pool}\\Lean 4.24 and Mathlib};
+\draw[arr] (cli) -- (drv);
+\draw[arr] (pre.south east) -- ($(drv.north west)+(0.5,0)$);
+\draw[arr] (dat) -- ($(drv.north)+(0.3,0)$);
+\draw[arr] (drv) -- (pro);
+\draw[arr] (pro.north) -- (agt.south);
+\draw[arr] (agt) -- (mod);
+\draw[arr] (pro) -- (jud);
+\draw[arr] (jud) -- (lea);
+\draw[arr] (pro.south) -- (log.north);
+\draw[arr] (log) -- (ana);
+\draw[arr] (ana) -- (res);
+\node[num] at (cli.north west) {1};
+\node[num] at (pro.north west) {2};
+\node[num] at (agt.north west) {3};
+\node[num] at (jud.north west) {4};
+\node[num] at (log.north west) {5};
+\node[num] at (ana.north west) {6};
+\node[num] at (res.north west) {7};
+\end{tikzpicture}}
+\caption{Architecture and the flow of one run. (1) The researcher starts a run and the driver checks that no frozen input changed. (2) The driver expands split, condition, model, seed and instance and hands each run to its protocol. (3) The protocol builds a prompt from \texttt{TaskView} only and asks the model for candidates. (4) The judge verifies each candidate and the failure kind returns as feedback. (5) Every attempt is appended to a log. (6) Analysis is a pure function of the logs. (7) CI regenerates every table.}
+\label{fig:arch}
+\end{figure}
+
+The harness is a Python package of about 5,400 lines in eight layers: command line, driver, condition protocols, agent, judge, benchmark, analysis and configuration. One rule carries the design. The agent layer (prompts and model client) and the judge layer (Lean verification) never import each other. They meet only in the protocols, through two small typed interfaces, and a test fails the build if the rule is broken. A model therefore cannot influence how it is judged, and every protocol can be tested with fake models and fake judges. This is the separation of generator and checker from Lecture 8, where hidden tests run on every draft but are never shown to the generator.
+
+Verification is ordered by trust and by cost (Lecture 7). Nothing the model wrote is executed before the static scan. Compilation and tests run next, in one Lean request. The expensive tactics run only on candidates that already pass every test, and the axiom check comes last. Our own Lean server loads Mathlib once per worker, so one check takes about 0.6 seconds. Every number in the study is a projection of an append only log: resuming a run means skipping what is already logged, and analysis is a pure function of the logs. An infrastructure fault is logged as such and is never charged to a model.
+
+\section{Design decisions}
+Each decision has an architecture decision record (ADR) in \texttt{docs/adr/} with its context, the decision, the alternatives and the consequences, written from evidence as taught in Lecture 6. Table~\ref{tab:decisions} lists the sixteen records with the driver each answers, the cost we accepted, and the lecture it relates to.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{The 16 architecture decision records. The last column names the lecture concept.}
+\label{tab:decisions}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{0.62cm}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.62cm}@{}}
+\toprule
+ADR & Decision & Reason (driver) & Cost accepted & Lec. \\
+\midrule
+\textcolor{burgundy}{0001} & Model edits code only, a frozen tactic portfolio proves the specification & No tunable part between model and proof (D2) & Only what the tactics reach is provable, recursion is the gap & L7 \\
+\textcolor{burgundy}{0002} & Controls BP, C plain, S, Bhammer, B\_noauto & Answers B is a strawman, C only reverts & Extra GPU time & L10 \\
+\textcolor{burgundy}{0003} & VERINA, family level splits (pilot 20, main 114, held out 50) & Instances of a family are not independent (D3) & Fewer units, less power & L8 \\
+\textcolor{burgundy}{0004} & Natural bugs from other models, mutants as fallback, rule fixed first & Realism without bending the rule (D3) & Only 33 natural families & L10 \\
+\textcolor{burgundy}{0005} & Hidden tests, 30 per family, preconditions proved in Lean, never shown & A proof certifies only its specification (D1) & Five families have none & L4, L8 \\
+\textcolor{burgundy}{0006} & Frozen two tier portfolio, budgeted in heartbeats & Deterministic, no tuning (D2, D3) & Some proofs need more heartbeats & L8 \\
+\textcolor{burgundy}{0007} & Static scan before Lean, locked regions hashed & Hostile text is never executed (D1) & Some honest output rejected & L3 \\
+\textcolor{burgundy}{0008} & One matched budget: 8 generations, 48k tokens, 600 s & Only fair comparison (D2) & Slower runs & L10 \\
+\textcolor{burgundy}{0009} & Small 4 bit models served by llama.cpp & Cheap, one environment (D4) & Holds for 4 bit only & L1 \\
+\textcolor{burgundy}{0010} & Own Lean server, Mathlib loaded once per worker & 0.6 s against 25 to 40 s a check (D4) & About 2.5 GB RAM per worker & L9 \\
+\textcolor{burgundy}{0011} & Preregistration with a SHA256 freeze and a deviation log & Not tuned on the result (D3) & Every later change is disclosed & L10 \\
+\textcolor{burgundy}{0012} & Family is the unit, sign flip test, Holm, bootstrap & Correlated instances, repeated seeds (D3) & C against BP underpowered & L10 \\
+\textcolor{burgundy}{0013} & Classify successes as shaping or reverting & Makes the mechanism visible & Distance threshold 0.15 is a choice & L10 \\
+\textcolor{burgundy}{0014} & Energy as a calibrated estimate & The study meter read the wrong GPU & Up to 1.6 times high, equally for all & L1, L9 \\
+\textcolor{burgundy}{0015} & Audit of 10\% plus every flagged success & A success may be unnatural code & AI assisted, human verified & L7 \\
+\textcolor{burgundy}{0016} & CI regeneration and reverification of every success & Numbers checkable by anyone (D3) & 1.3 hours of Lean time & L10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Implementation}
+The stack is a Python package (\texttt{prl}, with a command line of the same name), Lean 4.24.0 with Mathlib v4.24.0, llama.cpp at a pinned commit serving 4 bit GGUF models, and VERINA at a pinned commit. The repairers are Qwen3.5 2B and 4B (primary) and Gemma 4 E4B (secondary). Goedel Code Prover 8B is a proof specialist reference, run in A and B only. Qwen3.5 0.8B and 9B generate the natural bugs and never act as repairers. Decoding uses temperature 0.7, top p 0.95, hidden reasoning off, seeds 11, 23 and 37, and at most 1,536 completion tokens per call. Every step of the study, from building the dataset to the analysis, ran on one 48 GB MIG slice of an NVIDIA RTX PRO 6000 Blackwell GPU, about two days of GPU time, so no comparison mixes environments.
+
+There are 103 unit tests and 24 Lean integration tests. The integration tests feed the verifier a \texttt{sorry}, extra axioms, an edited specification and a hung process, and check that none is accepted. On every push, continuous integration lints the code, checks the freeze digest, runs the tests and regenerates every file under \texttt{results/} from the committed logs; any difference fails the build. The repository holds the harness (\texttt{prl/}), the dataset and hidden tests (\texttt{data/}), the frozen inputs and deviations (\texttt{prereg/}), the run logs (\texttt{runs/}), the analysis (\texttt{results/}), the decision records (\texttt{docs/adr/}), the paper and reports, and the demo video (\texttt{demo/}).
+
+\section{Experimental setup}
+\textbf{Benchmark and splits.} VERINA has 189 tasks, of which 184 are eligible (104 basic, 80 advanced) after removing four known defects and one task with unrenderable tests. Tasks are split by family into pilot (20), main (114) and held out (50).
+
+\textbf{Bugs and tests.} Natural bugs are zero shot implementations from other models that compile and fail a test. Mutants use eight operator kinds. The preregistered pool rule required at least 60 main families with a natural bug; only 33 have one, so the fallback pool (natural and mutant) applies and 106 main families carry a bug. Hidden tests are up to 30 generated inputs per family whose preconditions are proved in Lean, and a model never sees them.
+
+\textbf{Budget and statistics.} Every condition gets 8 generations, 48,000 tokens and 600 seconds of inference, the same start code and the same turn 0 information. The unit of analysis is the task family, scored as the mean over seeds of any instance solved. RQ1 uses a one sided paired sign flip permutation test (100,000 permutations), Holm correction over the four primary tests, exact McNemar, 95\% family cluster bootstrap intervals and Cohen's $h$, following Lecture 10 on paired differences and intervals.
+
+\textbf{Preregistration.} A 492 run pilot calibrated prompts, budgets and the portfolio, and a power simulation was written before the freeze. The study inputs were hashed under SHA256 (19 files, 5 November 2026), and the driver refuses to run if anything differs. The held out split was run once. Eight deviations were logged after the freeze and none changes a verdict: D1 the energy meter read another GPU and its figures were withdrawn; D2 two audit sampler bugs were fixed; D3 the audit was completed; D4 energy was replaced by a calibrated estimate; D5 five families have no hidden tests (2.1\% of runs); D6 maintenance after review; D7 reverification and robustness tables were added; D8 the audit was AI assisted and every verdict was verified by a team member.
+
+\section{Experimental results}
+Table~\ref{tab:rq1} gives the four confirmatory tests and Figure~\ref{fig:rates} the rates for all three models. Table~\ref{tab:cost} compares the cost of one verified repair.
+
+\begin{table}[h]
+\centering\small
+\caption{RQ1, confirmatory. Family level verified repair rates on the 106 main families, difference in percentage points with a 95\% bootstrap interval.}
+\label{tab:rq1}
+\begin{tabular}{@{}llrrlrr@{}}
+\toprule
+Model & Test & $x$ & $y$ & Difference [95\% CI] & $p_{\text{Holm}}$ & only $x$ / $y$ \\
+\midrule
+Qwen3.5 2B & C vs B & 27.7\% & 2.2\% & +25.5 [+18.2, +33.0] & $<$0.001 & 28 / 0 \\
+Qwen3.5 2B & C vs BP & 27.7\% & 22.6\% & +5.0 [+1.6, +8.8] & 0.012 & 10 / 2 \\
+Qwen3.5 4B & C vs B & 33.0\% & 17.6\% & +15.4 [+9.4, +21.7] & $<$0.001 & 19 / 1 \\
+Qwen3.5 4B & C vs BP & 33.0\% & 32.7\% & +0.3 [$-$2.8, +3.5] & 0.500 & 3 / 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.1cm]
+  \foreach \y in {0,10,20,30} {\draw[greymid, line width=0.3pt] (0,\y) -- (8.2,\y); \node[anchor=east, font=\scriptsize] at (-0.1,\y) {\y};}
+  \draw[black!70] (0,0) -- (8.2,0);
+  \fill[greymid]  (0.45,0) rectangle (1.05,2.2);    \node[font=\scriptsize,above] at (0.75,2.2) {2.2};
+  \fill[black!55] (1.1,0) rectangle (1.7,22.6);     \node[font=\scriptsize,above] at (1.4,22.6) {22.6};
+  \fill[burgundy] (1.75,0) rectangle (2.35,27.7);   \node[font=\scriptsize,above] at (2.05,27.7) {27.7};
+  \fill[greymid]  (3.2,0) rectangle (3.8,17.6);     \node[font=\scriptsize,above] at (3.5,17.6) {17.6};
+  \fill[black!55] (3.85,0) rectangle (4.45,32.7);   \node[font=\scriptsize,above] at (4.15,32.7) {32.7};
+  \fill[burgundy] (4.5,0) rectangle (5.1,33.0);     \node[font=\scriptsize,above] at (4.8,33.0) {33.0};
+  \fill[greymid]  (5.95,0) rectangle (6.55,1.9);    \node[font=\scriptsize,above] at (6.25,1.9) {1.9};
+  \fill[black!55] (6.6,0) rectangle (7.2,27.4);     \node[font=\scriptsize,above] at (6.9,27.4) {27.4};
+  \fill[burgundy] (7.25,0) rectangle (7.85,30.2);   \node[font=\scriptsize,above] at (7.55,30.2) {30.2};
+  \node[font=\small] at (1.4,-5) {Qwen3.5 2B};
+  \node[font=\small] at (4.15,-5) {Qwen3.5 4B};
+  \node[font=\small] at (6.9,-5) {Gemma 4 E4B};
+  \fill[greymid] (2.6,-13) rectangle (2.85,-10);  \node[anchor=west,font=\scriptsize] at (2.9,-11.5) {B};
+  \fill[black!55] (3.6,-13) rectangle (3.85,-10); \node[anchor=west,font=\scriptsize] at (3.9,-11.5) {BP};
+  \fill[burgundy] (4.7,-13) rectangle (4.95,-10); \node[anchor=west,font=\scriptsize] at (5.0,-11.5) {C};
+\end{tikzpicture}
+\caption{Percentage of the 106 main families repaired and verified (family score), by model and condition.}
+\label{fig:rates}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Cost of one verified repair on the main split, Qwen3.5 4B. Energy is a calibrated estimate (D4).}
+\label{tab:cost}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & B & BP & C \\
+\midrule
+Model tokens per verified repair & 165k & 65k & 37k \\
+Inference seconds per run & 150 & 162 & 68 \\
+Attempts rejected by the static scan & 5,662 & 5,764 & 1,690 \\
+Energy per verified repair (kJ) & 13.4 & 5.9 & 2.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{RQ1.} C beats proof writing for both primary models, and Gemma agrees (30.2\% against 1.9\%, $p<0.001$). For 2B, C repairs 28 families that B never repairs, and B repairs none that C misses; for 4B the counts are 19 and 1. Against BP the picture is a tie. Power was 0.71 for 2B and 0.08 for 4B, so the 4B result means that no large difference exists, not that the two are equal. The 2B lead of 5.0 points does not replicate on the held out split, where C and BP tie for both models (20.3\% and 29.7\%), while C against B does replicate (+18.8 and +19.6 points, $p_{\text{Holm}}=0.001$). BP wins its repairs almost entirely through the portfolio: 180 of its 182 verified runs for 4B, and all 110 for 2B, were closed by the portfolio and not by the model's proof. BP is in effect C plus an expensive proof attempt that nearly always fails.
+
+\textbf{RQ2.} Shaping is common. Of C's successes, 42 of 150 (2B) and 81 of 191 (4B) are shaping, meaning the reference itself is not provable by the portfolio, so the repaired code has a different, automation friendly form. On the 85 families whose reference the portfolio cannot prove, C still beats B (+10.6 points for 2B and +7.8 for 4B). Reshaping correct but unprovable code (study S) is rare, 3.7\% and 12.7\% of runs, and the hint does not change it.
+
+\textbf{RQ3.} The structured hint adds nothing over a plain retry: C against C plain is 27.7\% against 28.9\% for 2B and 33.0\% against 32.7\% for 4B. The gain comes from the code only contract and the portfolio.
+
+\textbf{RQ4.} Recursion is the main blocker. Among the 184 eligible references the portfolio closes none of the 101 that use recursion and 49.4\% of the rest. The same holds for model code that passes the tests: 0.7\% with recursion against 67.2\% without. The cheap entries do most of the work (\texttt{simp} closes 146 of 399 verified repairs in C), and the induction entries never close a repair.
+
+\textbf{RQ5.} Going from 2B to 4B helps B most (2.2\% to 17.6\%) and C least (27.7\% to 33.0\%), so the smaller model gains most from not writing proofs. Goedel Code Prover 8B, trained for proofs, verifies 16.5\% of runs in A and 20.8\% in B, below Qwen3.5 4B in C (27.6\%).
+
+\textbf{Is B a strawman?} Counting B's single call automation proofs as failures lowers B from 17.6\% to 12.3\% at 4B. Telling B the tactics (Bhammer) raises it to 24.2\%, still below C (+8.8 points, $p=0.001$). Passing B's compiled but unproved attempts through C's pipeline would verify 30.8\% of them. In B the code was often right and the proof was the bottleneck. These findings relate to Lecture 10: compare architectures as an experiment, hold the budget fixed, ablate one thing, and report the gain with its price.
+
+\section{Failure analysis and limitations}
+\textbf{Where it fails.} The portfolio does not reach recursive code: \texttt{let rec} closes 0 of 77 references, \texttt{match} 1.5\% against 33.9\% without it, and array indexing and Nat to Int casts also hurt. Overall coverage of eligible references is 22.3\% (basic 35.6\%, advanced 5.0\%). Natural bugs are harder for every condition; C still beats B on the 33 natural families for every model, but no condition repaired any of the 10 held out natural families. Most failures in the proof writing conditions are submissions rejected by the static scan, usually malformed (a lemma in the helper region, a second definition of the function, proof text in the code region) and not adversarial. C has 1,690 rejected attempts against 5,764 for BP.
+
+\textbf{How reliable the evidence is.} No false success occurred in the 24 Lean integration tests, and no run was verified but behaviourally wrong. All 1,858 logged successes pass again from their logged code, with the cache off, on a different machine and operating system. The audit reviewed 333 runs (153 distinct programs) and found no specification gaming; 85 runs in 19 families restate the postcondition or carry dead code and are reported as unnatural but correct. The audit was AI assisted with every verdict verified by a team member (D8), so it is not a blind human audit. This follows the guidance of Lecture 7 on human review and of Lecture 8 on hacking of benchmarks.
+
+\textbf{Limitations.} The study uses one benchmark of small functions, two sizes of one primary model family, 4 bit weights and 106 confirmatory families. The natural bug pool is thin (33 families), so the confirmatory pool is mostly mutants, although mutants alone reproduce the pooled results. VERINA's fixed size makes C against BP underpowered, and the cost and integrity advantages of C do not depend on that comparison. Energy is a calibrated estimate and not a measurement taken during the runs, so we lead with tokens and time. Raw prompts and full model responses are not published; the extracted code and proofs with their verdicts are, and every success was verified again. Finally, a proof certifies only its specification, so hidden tests, the axiom check, the integrity flags and the audit all guard against specification gaming.
+
+\section{Reproducible demonstration}
+Nothing below needs a GPU or a model.
+\begin{enumerate}
+\item Open the GitHub Actions page of the repository. A clean machine checks the freeze, runs the tests (103 passed) and regenerates every result file from the committed logs. A difference fails the build.
+\item Clone the repository, run the setup script in its light mode, run \texttt{prl analyze} on the main study, and check that \texttt{git status} shows no change under \texttt{results/}. The exact commands are in the README section on reproducing.
+\item Run the full setup (about 5 GB for Lean and Mathlib) and the Lean marked tests, which give the judge a \texttt{sorry}, extra axioms, an edited specification and a hung process.
+\item \texttt{docs/code\_shapes.md} shows 15 real cases with the buggy code, the reference, the verified code, the closing tactic and what B did on the same run.
+\item \texttt{demo/PIG\_Demo.mp4} is a three minute video covering the problem, one repair, the architecture, the judge, the decisions, the reproducibility chain and the result.
+\end{enumerate}
+
+\section{Conclusion}
+Across 12,249 runs on one GPU slice, letting automation carry the proof is the most effective and cheapest route to verified repairs for small models. C beats proof writing decisively, ties or narrowly beats proof writing that has the same automation, and spends about 43\% fewer tokens. The practical lesson is to give small models a fixed automation portfolio and ask them only for code. Further gains should come from widening what automation can prove, especially recursion, and not from better feedback text. Future work includes larger models, full precision, repository scale Lean, and more natural bugs under a new preregistration.
+
+Table~\ref{tab:lectures} summarises where each lecture's concepts appear in the work.
+
+\begin{table}[h]
+\centering\small
+\caption{Course concepts and where this work uses them.}
+\label{tab:lectures}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{0.6cm}>{\raggedright\arraybackslash}X>{\bfseries}p{0.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textcolor{burgundy}{L1} & SE 4.0, small models, sustainability (ADR 0009, 0014) & \\textcolor{burgundy}{L6} & ADRs written from evidence (all 16) \\
+\textcolor{burgundy}{L2} & The model proposes and the harness executes (repair loop) & \\textcolor{burgundy}{L7} & Harness, verification ordered by cost, who decides done \\
+\textcolor{burgundy}{L3} & Model output is untrusted (static scan, ADR 0007) & \\textcolor{burgundy}{L8} & Hidden tests never shown, rule routed checks (ADR 0005, 0006) \\
+\textcolor{burgundy}{L4} & Tests derived from the specification (hidden tests) & \\textcolor{burgundy}{L9} & Energy follows time and tokens, harness engineering \\
+\textcolor{burgundy}{L5} & Architecture is a set of key decisions (Agent and Judge rule) & \\textcolor{burgundy}{L10} & Evaluator first, preregistration, ablations, paired intervals \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
+\bibitem{verina} Z. Ye et al. VERINA: Benchmarking Verifiable Code Generation. ICLR 2026.
+\bibitem{clever} A. Thakur et al. CLEVER: A Curated Benchmark for Formally Verified Code Generation. NeurIPS 2025.
+\bibitem{apollo} A. Ospanov, F. Farnia, R. Yousefzadeh. APOLLO: Automated LLM and Lean Collaboration for Advanced Formal Reasoning. arXiv 2025.
+\bibitem{april} Learning to Repair Lean Proofs from Compiler Feedback (APRIL). arXiv 2026.
+\bibitem{dissect} Dissect and Restore: AI based Code Verification with Transient Refactoring. arXiv 2025.
+\bibitem{dafnyfix} DafnyFix: Single Transformation Automated Repair in Dafny. ASE 2026.
+\bibitem{vero} Z. Ye et al. Vero: Can AI Agents Build Formally Verified Software Repositories? arXiv 2026.
+\bibitem{iso} Sosso, Arora, Spitters. Isomorphism Is Not Enough: An Agentic Audit of Verified Code Generation in Lean. arXiv 2026.
+\end{thebibliography}
+
+\end{document}
