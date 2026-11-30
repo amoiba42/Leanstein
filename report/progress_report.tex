@@ -24,7 +24,7 @@
 \author{Agents of Ultron: Inesh Dheer (2023111010) \and Poojitha J (2024101088) \and Gracy Garg (2023101118)\\
 \small Agentic Software Engineering (CS6.403), IIIT Hyderabad \quad
 Repository: \url{https://github.com/amoiba42/Leanstein}}
-\date{6 November 2026\vspace{-4mm}}
+\date{6 November 2026, updated 30 November 2026\vspace{-4mm}}
 
 \begin{document}
 \maketitle
@@ -38,7 +38,7 @@ a power analysis; we froze the configuration; and we ran the \textbf{full pre-re
 its analysis, all on one 48\,GB MIG slice of an NVIDIA RTX PRO 6000 Blackwell. The main result supports the
 hypothesis: C beats B for both primary models ($p_\text{Holm}<0.001$). Against a proof-writing agent that gets the
 same automation first (BP), C is level or slightly better, and cheaper in tokens and (estimated) energy. The
-remaining work is human confirmation of the audit, code-shape examples and polishing the paper.
+since this report was first written we also re-verified every logged success, added continuous integration, robustness tables and a catalogue of 15 real code-shape cases, completed the audit (AI-drafted verdicts, every row verified by a team member), and prepared an 8-page ACM-format version of the paper.
 
 \section{What has been built}
 \textbf{Harness (\texttt{prl/}, 5.4k lines of Python; 96 unit and 24 Lean integration tests, all passing).}
@@ -189,9 +189,12 @@ Its numbers were withdrawn. After the study we calibrated joules per prompt and 
 on our slice, using study prompts and settings, three cycles, and marginal board power over idle. We then charged
 every logged model call accordingly. Two jobs ran side by side in the study, which may raise absolute figures by
 up to $\approx$1.6$\times$, but equally for every condition.
-\item \textbf{Human audit pending (D-3).} An automated pre-screen of all 333 sampled successes found 0
-spec-gaming and 27 correct but unnatural runs; the human audit is still pending. The spec-copying flag fires on correct
-restatements of executable postconditions, so its threshold is too low for VERINA.
+\item \textbf{Audit: AI-assisted (D-3, D-8).} The 333 sampled successes (the 10\% stratified sample plus every flagged success)
+were first pre-screened automatically, then reviewed by five independent AI reviewers, and every row was then verified by a
+team member. Result: 0 specification gaming; 85 runs (19 families) are correct but unnatural (they return the postcondition
+proposition itself, copy its expression or carry dead code). The verifier saw the AI drafts, which can anchor a reviewer, so this is
+not an independent blind human audit. The spec-copying flag fires on correct restatements of executable postconditions, so its
+threshold is too low for VERINA.
 \item \textbf{Statistical power.} C vs BP is underpowered by VERINA's fixed size (114 \texttt{main} families), so the
 4B tie is reported as a tie, not as evidence of no difference.
 \item \textbf{Coverage.} Natural bugs reach only 33 families (hence the fallback pool), and no condition repairs
@@ -214,7 +217,10 @@ over-fitting the method to the benchmark.
 revisions (cross-evaluation, power simulation, Bhammer; 3 Nov); the seven team decisions as ADRs and the first
 freeze (4--5 Nov); a from-scratch rerun on the GPU server, with dataset, probes, a 492-run pilot, power note and
 second freeze (5 Nov, 21:06); the full study, analysis and paper draft (6 Nov); the post-hoc energy calibration
-on our slice (6 Nov, 14:45--15:30).
+on our slice (6 Nov, 14:45--15:30); the review follow-up (14 Nov): continuous integration that regenerates every table from the
+logs, re-verification of all 1,858 logged successes on a second machine and operating system, robustness tables, the
+code-shape catalogue of 15 real before/after cases, and deviations D-5 to D-7; the audit completed and recorded as D-8, and an
+ACM-format 8-page version of the paper (30 Nov).
 \texttt{docs/implementation\_plan.md} tracks every task.
 
 \textbf{Repository and commits.} The repository (\url{https://github.com/amoiba42/Leanstein}) has team commits
@@ -225,14 +231,11 @@ submission, the IREL dataset, run logs, results, paper and this report. Generate
 \texttt{runs/} without raw model outputs, \texttt{results/}) are committed as research artefacts so that every
 number can be traced back to a run.
 
-\textbf{Remaining before the final submission:}
-\begin{enumerate}
-\item Human confirmation of the 333-run audit.
-\item Annotated before/after examples for the code-shape catalogue (RQ4).
-\item Paper polish and a venue choice (a workshop such as LLM4Code or FormaliSE). An optional CLEVER replication if
-time allows.
-\end{enumerate}
-The paper draft with every result filled in is \texttt{paper/main.pdf}. All results are in \texttt{results/},
+\textbf{Status for the final submission.} The audit and the code-shape catalogue (\texttt{docs/code\_shapes.md}) are done.
+What remains are stated limitations, not pending tasks: measured GPU energy was not obtained (the estimate is labelled as such, D-4);
+an independent blind human audit would strengthen D-8; C versus BP is underpowered by VERINA's size; and a second benchmark, or
+full-precision models, would be separate studies. Venue: a workshop such as LLM4Code or FormaliSE first.
+The paper with every result filled in is \texttt{paper/main.pdf}, and its ACM-format version is \texttt{paper/main\_acm.pdf}. All results are in \texttt{results/},
 and all run logs except raw model outputs are in \texttt{runs/}.
 
 {\small
