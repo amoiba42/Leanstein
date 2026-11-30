@@ -19,7 +19,7 @@ beats B for both primary models (Qwen3.5-2B 27.7% vs 2.2% of families, 4B 33.0% 
 vs BP is +5.0 pp for 2B (p_Holm = 0.012) and a tie for 4B, and C uses about 43% fewer tokens per verified repair.
 Held-out replicates C > B; C/BP ties there for both models. The first freeze (`964f1983`) is superseded
 ([`prereg/deviations.md`](prereg/deviations.md), R-1 to R-10). The post-freeze deviations are D-1 (in-run energy meter read the wrong GPU;
-withdrawn), D-2 (audit sampler bugs), D-3 (automated pre-screen of the audit sample), D-8 (the audit was completed by independent AI reviewers instead of a human) and D-4 (energy
+withdrawn), D-2 (audit sampler bugs), D-3 (automated pre-screen of the audit sample), D-8 (the audit was AI-assisted: verdicts drafted by AI reviewers, every row verified by a team member) and D-4 (energy
 estimated by a post-hoc calibration on our slice: C 2.6 kJ per verified repair vs BP 5.9 and B 13.4 for 4B; the
 whole study about 3.1 kWh). D-5 discloses five families without hidden tests, D-6 the post-review maintenance and
 D-7 the post-study re-verification of every logged success (all 1,858 re-verify, [`results/reverify/summary.md`](results/reverify/summary.md)) and the exploratory tables below.
@@ -59,7 +59,7 @@ cases (bug, reference, C's verified code, closing tactic, what B did) are in
 
 **Limitations.** One benchmark of small functions, two sizes of one primary model family plus Gemma as a second
 family, 4-bit weights only; natural bugs cover only 33 families; C vs BP is underpowered; energy is a post-hoc
-estimate (lead with tokens); the audit was done by independent AI reviewers, not a human (D-8). Details: paper,
+estimate (lead with tokens); the audit was AI-assisted: AI-drafted verdicts, every row verified by a team member (D-8). Details: paper,
 section "Limitations".
 
 **Start here:** [`docs/architecture.md`](docs/architecture.md) (how and why it was designed: drivers, architecture views, decisions with alternatives, design evolution, lessons) ·

@@ -97,7 +97,7 @@ uv run prl audit --study main
 ```
 
 Results are in [`results/`](../../results/) (main), [`results/heldout`](../../results/heldout/), [`results/pilot`](../../results/pilot/) and [`results/audit`](../../results/audit/). The audit of
-333 sampled successes was completed by independent AI reviewers (D-8).
+333 sampled successes was completed with AI-drafted verdicts verified row by row by a team member (D-8).
 
 ## Energy calibration (D-4)
 

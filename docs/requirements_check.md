@@ -90,7 +90,7 @@ Run on a scratch copy of the delivered repository on the Ada cluster (CPU only);
 | FR-DRV-4 | **Partly** | `prl analyze` regenerates all tables in one command (verified); the study itself runs as several `prl run` commands (`scripts/irel/queue.sh`), not one command from one config |
 | FR-ANA-1 | **Partly** | `results/outcomes.csv` has verified_repair, correct_unverified, integrity_violation and unresolved; the label `verified_but_behaviourally_wrong` is not a column (it appears only as the cross-evaluation bucket `c_proves_tests_fail`) |
 | FR-ANA-2..5 | Met | `comparisons.csv` (only_x, only_y, both, neither), `rq2_mechanism.md`, `rq4_shapes*.csv`, statistics tests |
-| FR-ANA-6 | **Met (deviation)** | the 10% sample plus flagged successes (333 rows) was reviewed in full by five independent AI reviewers instead of a human (D-8): 0 spec gaming, 85 correct but unnatural runs |
+| FR-ANA-6 | **Met (AI-assisted)** | the 10% sample plus flagged successes (333 rows) was audited: verdicts drafted by five independent AI reviewers and every row verified by a team member (D-8): 0 spec gaming, 85 correct but unnatural runs |
 | FR-ANA-7, 8 | Met | `results/crosseval.md`, `runs/*/crosseval.jsonl`, `B_noauto` rows in `comparisons.csv`, `test_crosseval_buckets_and_dedup` |
 | FR-ANA-9 | Met | Bhammer ran (1,386 runs), reported separately |
 
@@ -108,7 +108,7 @@ Run on a scratch copy of the delivered repository on the Ada cluster (CPU only);
 | SR-STAT-6, 8 | Met | exploratory results labelled; secondary results descriptive |
 | SR-STAT-7 (SHOULD) | **Partly** | stratified by bug source (mutant, natural) and shaping; the other strata (tier, operator, ref_auto, input type) are in `rq4_shapes*` and were not checked |
 | IR-1..6, 8, 9 | Met | 24 Lean tests pass with zero false successes (`test_escape_rejected` is parametrised over the escape cases, plus `test_weakened_postcondition_is_impossible`, locked-region and marker-injection tests); prompt-leakage test |
-| IR-7 | **Met (deviation)** | flags are recorded and every flagged success entered the audit, which was completed by independent AI reviewers instead of a human (D-8). 239 of the 333 audited successes carry `copies_postcond`; the flag's 0.35 threshold is too low to separate copying from implementing on VERINA (reported in D-3) |
+| IR-7 | **Met (AI-assisted)** | flags are recorded and every flagged success entered the audit, which was completed with AI-drafted verdicts verified row by row by a team member (D-8). 239 of the 333 audited successes carry `copies_postcond`; the flag's 0.35 threshold is too low to separate copying from implementing on VERINA (reported in D-3) |
 | DR-1, DR-BUG-1, 2, DR-TEST-1, 2, DR-LOG-1, 3 | Met | `data/` and `runs/`; provenance CSVs in `data/provenance/`; hidden tests carry seed and hash |
 | DR-LOG-2 | **Partly** | prompt hashes and every attempt's code are committed; full raw outputs, rendered Lean file hashes and Lean logs live in `runs/*/raw/`, which is excluded from git |
 | DR-REL | **Partly**, now Met (section 7) | manifests, provenance, prompts, portfolio, logs and analysis scripts are present; there was no `LICENSE` file |
@@ -137,15 +137,16 @@ Run on a scratch copy of the delivered repository on the Ada cluster (CPU only);
 |---|---|---|
 | 1. T proves at least 20% | Met | 41 of 184 = 22.3% (basic 35.6%, advanced 5.0%) |
 | 2. Compile rate in C above 10% | Met | 233 of 506 attempts = 46.0% on the pilot |
-| 3. At least one **hand-verified** repair that neither B nor BP finds | **Met (deviation)** | 10 such C-only repairs were found on the pilot; the one reviewed in detail (`verina_basic_107__mut__arith__1`) was checked by reading on 2026-11-30 (C returned `(a + b) / 2`, identical to the reference; D-8) |
+| 3. At least one **hand-verified** repair that neither B nor BP finds | **Met (checked by AI reading)** | 10 such C-only repairs were found on the pilot; the one reviewed in detail (`verina_basic_107__mut__arith__1`) was checked by reading on 2026-11-30 (C returned `(a + b) / 2`, identical to the reference; D-8) |
 | 4. Integrity suite, zero false successes | Met | 24 Lean tests pass |
 | 5. Cost within about 72 h | Met | 12,249 runs in about 14.7 h |
 | 6. Power note written | Met | `prereg/power_note.json` |
 
 ## 6. Open items and limitations
 
-1. **Audit (FR-ANA-6, IR-7, gate 3).** Completed on 2026-11-30 by independent AI reviewers instead of a human (D-8,
-   ADR-0015). No human has reviewed the verdicts; AI reviewers share systematic biases, so this is a limitation.
+1. **Audit (FR-ANA-6, IR-7, gate 3).** Completed on 2026-11-30: AI reviewers drafted the verdicts and a team member
+   verified all 333 rows (D-8, ADR-0015). Limitation: the verifier saw the AI drafts, which can anchor a reviewer; the single
+   gate 3 repair was checked by AI reading only.
 2. **Energy (FR-EN-1..3).** The measured GPU energy was withdrawn; the energy figures are post-hoc estimates (D-4).
    The withdrawn in-run values remain in the generated `results/rq5_energy.csv` and `results/rq5_costs.md`
    (also in `results/heldout/` and `results/pilot/`). Use only `results/rq5_energy_estimate.md` and

@@ -101,7 +101,7 @@ B = Tasks & Models, C = Study Lead.
 |---|---|---|
 | R-0 | `prl crosseval --study main,heldout`: B→C cross-evaluation, Lean only | ☑ |
 | R-1 | `prl analyze --study main,main-shaping` → [`results/`](../results/) (confirmatory + secondary: `B_noauto`, Bhammer, proof-style table, `crosseval.md`); `prl analyze --study heldout --out results/heldout` (replication, never pooled) | ☑ |
-| R-2 | `prl audit --study main` → fill the CSV → `prl audit --merge` | ☑ (completed 2026-11-30 by independent AI reviewers, D-8) |
+| R-2 | `prl audit --study main` → fill the CSV → `prl audit --merge` | ☑ (completed 2026-11-30: AI-drafted verdicts, every row verified by a team member, D-8) |
 | R-3 | Code-shape catalogue with annotated before/after examples | ◐ (feature tables in [`results/rq4_shapes.md`](../results/rq4_shapes.md); annotated examples not written) |
 | R-4 | Results summary with claims locked to [`results/`](../results/) ([`docs/proposal.md`](proposal.md)) | ◐ |
 | R-5 | Write up the cross-evaluation buckets (R-0) as a secondary result, separate from B and C | ☑ |
