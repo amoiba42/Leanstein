@@ -86,6 +86,18 @@ def route(cond: str, fam, cand: dict[str, str], vr, *, extract_ok: bool, witness
                 core = ""  # filled by the structural hint below
     if plain:
         return Feedback(kind, P.feedback(cond, witness_line=None, errors=[], hint_text=""))
+    if cond in P.HINT_PROOF_CONDITIONS:
+        # study 2 Pn / Pf: C's structural hint, plus the errors of the model's own proof on a proof failure
+        hint_kinds = ()
+        if extract_ok and kind != "integrity":
+            h = Hn.extract(fam, cand, vr, witness_line)
+            hint_kinds = tuple(h.kinds)
+            text = h.text if kind in ("compile", "test", "proof") else (core + "\n" + "\n".join(
+                "Hint: " + Hn.catalogue()["pointers"][p] for p in h.kinds if p in Hn.catalogue()["pointers"]))
+        else:
+            text = core
+        errs = (vr.proof_errors or [])[:3] if extract_ok and kind == "proof" else []
+        return Feedback(kind, P.feedback(cond, witness_line=None, errors=errs, hint_text=text.strip()), hint_kinds)
     if cond in P.PROOF_CONDITIONS:
         return Feedback(kind, P.feedback(cond, witness_line=core, errors=[], hint_text=""))
     # C / S: structural hint (goal + pointers) on top of the routed core message

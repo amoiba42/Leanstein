@@ -28,7 +28,20 @@ MAX_REPR = 400
 def _json_values(fam: Family) -> list[dict[str, Any]]:
     import json
     p = PATHS.verina_tasks / fam.family_id / "test.json"
-    return [t["input"] for t in json.loads(p.read_text(encoding="utf-8"))]
+    if p.exists():  # VERINA: raw JSON test inputs (unchanged study 1 path)
+        return [t["input"] for t in json.loads(p.read_text(encoding="utf-8"))]
+    # other benchmarks (VeriBench) store visible inputs only as Lean literals: parse them back; a parameter whose
+    # literal cannot be parsed is left out, so the generator draws it at random instead
+    out = []
+    for t in fam.visible_tests:
+        vals = {}
+        for pname, ptype in fam.signature.params:
+            try:
+                vals[pname] = L.parse_value(L.parse_type(ptype), t["input_lean"][pname])
+            except (L.LiteralError, KeyError, IndexError):
+                pass
+        out.append(vals)
+    return out
 
 
 def _parse_visible_value(t: L.LType, v: Any) -> Any:

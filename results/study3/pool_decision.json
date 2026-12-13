@@ -1,0 +1,9 @@
+{
+ "rule": "natural if natural bugs cover >= 60 main families, else natural+mutant",
+ "main_families_with_natural": 53,
+ "main_families_with_mutant": 216,
+ "main_instances_natural": 59,
+ "main_instances_mutant": 395,
+ "pool": "mutant+natural",
+ "n_main_families_in_pool": 220
+}

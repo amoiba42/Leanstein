@@ -23,14 +23,17 @@ def _find_root() -> Path:
 
 
 ROOT = _find_root()
+# Study 1 is pre-registered in prereg/; a later study points PRL_PREREG at its own folder (e.g. prereg2), so the
+# study 1 freeze is never touched. Relative values are resolved against the repository root.
+_PREREG = ROOT / os.environ.get("PRL_PREREG", "prereg")
 
 
 @dataclass(frozen=True)
 class Paths:
     root: Path = ROOT
     docs: Path = ROOT / "docs"
-    prereg: Path = ROOT / "prereg"
-    prompts: Path = ROOT / "prereg" / "prompts"
+    prereg: Path = _PREREG
+    prompts: Path = _PREREG / "prompts"
     lean_env: Path = ROOT / "lean_env"
     verina: Path = ROOT / "third_party" / "verina"
     verina_tasks: Path = ROOT / "third_party" / "verina" / "datasets" / "verina"
@@ -96,6 +99,7 @@ _STUDY_KEYS = {
     "study_id", "lean", "budget", "decoding", "c_round_k", "history_turns", "seeds", "models",
     "conditions", "shaping_conditions", "splits", "mutants_per_family", "hidden_tests", "analysis",
     "natural", "specialist_conditions", "bugs", "energy", "exploratory_conditions", "crosseval_conditions",
+    "normalize_imports",  # study 2 (prereg2): delete `import` lines before the static scan
 }
 
 

@@ -175,3 +175,105 @@ _NEG_NUM = re.compile(r"^-\d")
 
 def is_negative_literal(s: str) -> bool:
     return bool(_NEG_NUM.match(s.strip()))
+
+
+# --------------------------------------------------------------------------- parsing (inverse of render)
+
+
+class LiteralError(ValueError):
+    pass
+
+
+def parse_value(t: LType, s: str) -> object:
+    """Parse a Lean literal of type ``t`` back to the JSON-style value `render` accepts. Used where a benchmark
+    stores its visible test inputs only as Lean terms (VeriBench). Raises LiteralError on anything else."""
+    v, rest = _parse(t, s.strip())
+    if rest.strip():
+        raise LiteralError(f"trailing text: {rest[:20]!r}")
+    return v
+
+
+def _parse(t: LType, s: str) -> tuple[object, str]:
+    s = s.lstrip()
+    h = t.head
+    if s.startswith("(") and h != "Prod":
+        v, rest = _parse(t, s[1:])
+        rest = rest.lstrip()
+        if h == "Nat" or h == "Int":  # allow a type ascription such as (3 : Nat)
+            rest = re.sub(r"^:\s*\w+\s*", "", rest)
+        if not rest.startswith(")"):
+            raise LiteralError("unbalanced parenthesis")
+        return v, rest[1:]
+    if h in ("Nat", "Int", "UInt8"):
+        m = re.match(r"-?\s*\d+", s)
+        if not m or (h != "Int" and m.group().startswith("-")):
+            raise LiteralError(f"not a {h}: {s[:15]!r}")
+        return int(m.group().replace(" ", "")), s[m.end():]
+    if h == "Bool":
+        for w, val in (("true", True), ("false", False)):
+            if re.match(w + r"\b", s):
+                return val, s[len(w):]
+        raise LiteralError("not a Bool")
+    if h == "String":
+        if not s.startswith('"'):
+            raise LiteralError("not a String")
+        i, out = 1, []
+        while i < len(s) and s[i] != '"':
+            if s[i] == "\\":
+                nxt = s[i + 1]
+                out.append({"n": "\n", "t": "\t", "\\": "\\", '"': '"', "'": "'"}.get(nxt, None) or "")
+                if nxt not in "nt\\\"'":
+                    raise LiteralError("unsupported escape")
+                i += 2
+            else:
+                out.append(s[i])
+                i += 1
+        if i >= len(s):
+            raise LiteralError("unterminated string")
+        return "".join(out), s[i + 1:]
+    if h == "Char":
+        m = re.match(r"'(\\.|[^'\\])'", s)
+        if not m:
+            raise LiteralError("not a Char")
+        c = m.group(1)
+        c = {"\\n": "\n", "\\t": "\t", "\\\\": "\\", "\\'": "'"}.get(c, c)
+        if len(c) != 1:
+            raise LiteralError("unsupported char escape")
+        return c, s[m.end():]
+    if h in ("List", "Array"):
+        open_ = "#[" if h == "Array" else "["
+        if not s.startswith(open_):
+            raise LiteralError(f"not a {h}")
+        s = s[len(open_):].lstrip()
+        xs = []
+        if s.startswith("]"):
+            return xs, s[1:]
+        while True:
+            v, s = _parse(t.args[0], s)
+            xs.append(v)
+            s = s.lstrip()
+            if s.startswith(","):
+                s = s[1:]
+                continue
+            if s.startswith("]"):
+                return xs, s[1:]
+            raise LiteralError("bad list")
+    if h == "Option":
+        if re.match(r"none\b", s):
+            return None, s[4:]
+        if re.match(r"some\b", s):
+            return _parse(t.args[0], s[4:])
+        raise LiteralError("not an Option")
+    if h == "Prod":
+        if not s.startswith("("):
+            raise LiteralError("not a pair")
+        a, s = _parse(t.args[0], s[1:])
+        s = s.lstrip()
+        if not s.startswith(","):
+            raise LiteralError("bad pair")
+        b, s = _parse(t.args[1], s[1:])
+        s = s.lstrip()
+        if not s.startswith(")"):
+            raise LiteralError("bad pair end")
+        return [a, b], s[1:]
+    raise LiteralError(f"unsupported type {t}")

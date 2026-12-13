@@ -1,0 +1,64 @@
+{
+ "alpha_per_test": 0.0125,
+ "margin": 0.05,
+ "n_main": 106,
+ "pilot_dirs": "runs/s2-pilot-2b,runs/s2-pilot-4b",
+ "rows": [
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-2b",
+   "n_main": 106,
+   "observed_diff": 0.058823529411764705,
+   "power_h1_minus2": 0.136,
+   "power_h1_observed": 0.992,
+   "power_h1_zero": 0.496,
+   "power_h2_observed": 1.0,
+   "source": "pilot",
+   "source_families": 17
+  },
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-4b",
+   "n_main": 106,
+   "observed_diff": 0.058823529411764705,
+   "power_h1_minus2": 0.078,
+   "power_h1_observed": 1.0,
+   "power_h1_zero": 0.46,
+   "power_h2_observed": 1.0,
+   "source": "pilot",
+   "source_families": 17
+  },
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-2b",
+   "n_main": 106,
+   "observed_diff": 0.05031446540880503,
+   "power_h1_minus2": 0.21,
+   "power_h1_observed": 1.0,
+   "power_h1_zero": 0.6,
+   "power_h2_observed": 1.0,
+   "source": "study1",
+   "source_families": 106
+  },
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-4b",
+   "n_main": 106,
+   "observed_diff": 0.0031446540880503155,
+   "power_h1_minus2": 0.408,
+   "power_h1_observed": 0.838,
+   "power_h1_zero": 0.798,
+   "power_h2_observed": 1.0,
+   "source": "study1",
+   "source_families": 106
+  }
+ ],
+ "sims": 500,
+ "study1_dirs": "/scratch/inesh/Leanstein/runs/main",
+ "test_h1": "one-sided paired sign-flip of (code row + margin) vs proof row, family scores",
+ "test_h2": "family-cluster bootstrap of tokens-per-verified-repair ratio, one-sided"
+}

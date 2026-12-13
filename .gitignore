@@ -12,3 +12,29 @@ runs/*/raw/
 
 # over GitHub's 100 MB limit: committed as attempts.jsonl.gz (prl reads either)
 runs/main/attempts.jsonl
+
+# ISSTA 2027 submission draft: the repository is public and review is double-anonymous, so the draft stays local
+# until the review ends. Its numbers all regenerate from results/ (scripts/study2_analysis.py,
+# scripts/veribench/paper_tex.py, scripts/crossover_table.py).
+paper_issta/
+
+# LaTeX build files, wherever a paper is built
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.blg
+
+# blinded audit: the key links items to conditions, models and earlier verdicts; keep it away from raters
+results/audit_blind/key.csv
+# raw rater replies as pasted (cleaned copies are in audit_blind/sheets_2026-12-11/)
+/rater1
+/rater2
+/rater3
+
+# writing-guide skill, not part of the project
+research-paper-writing/
+research-paper-writing.skill.zip
+
+# venue plan: names the target conference, so it stays local during double-anonymous review
+docs/conference_paper_plan.md

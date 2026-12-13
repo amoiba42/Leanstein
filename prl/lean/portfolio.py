@@ -83,7 +83,12 @@ def expand(pf: Portfolio, *, fn: str, params: list[tuple[str, str]], code_aux: s
                     out.append(Entry(f"{t['id']}@{r}", _fmt(t["script"], {**base, "R": r, "U": u}), tier, hb))
             elif each == "x":
                 for x in ind:
-                    out.append(Entry(f"{t['id']}@{x}", _fmt(t["script"], {**base, "x": x}), tier, hb))
+                    # {G}: "generalizing <every other parameter>" (accumulator-style recursion); "" if none
+                    others = [p for p, _ in params if p != x]
+                    g = ("generalizing " + " ".join(others)) if others else ""
+                    if "{G}" in t["script"] and not g:
+                        continue  # identical to the plain induction entry
+                    out.append(Entry(f"{t['id']}@{x}", _fmt(t["script"], {**base, "x": x, "G": g}), tier, hb))
             else:
                 raise ValueError(f"unknown foreach {each}")
     return out[: pf.max_entries]

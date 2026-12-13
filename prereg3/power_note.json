@@ -1,0 +1,39 @@
+{
+ "alpha_per_test": 0.0125,
+ "kinds": "mutant,natural",
+ "margin": 0.05,
+ "n_main": 220,
+ "pilot_dirs": "runs/s3-pilot-2b,runs/s3-pilot-4b",
+ "rows": [
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-2b",
+   "n_main": 220,
+   "observed_diff": -0.05263157894736842,
+   "power_h1_minus2": 0.276,
+   "power_h1_observed": 0.008,
+   "power_h1_zero": 0.662,
+   "power_h2_observed": 1.0,
+   "source": "pilot",
+   "source_families": 19
+  },
+  {
+   "alpha_per_test": 0.0125,
+   "margin": 0.05,
+   "model": "qwen3.5-4b",
+   "n_main": 220,
+   "observed_diff": -0.05263157894736842,
+   "power_h1_minus2": 0.178,
+   "power_h1_observed": 0.016,
+   "power_h1_zero": 0.484,
+   "power_h2_observed": 1.0,
+   "source": "pilot",
+   "source_families": 19
+  }
+ ],
+ "sims": 500,
+ "study1_dirs": "",
+ "test_h1": "one-sided paired sign-flip of (code row + margin) vs proof row, family scores",
+ "test_h2": "family-cluster bootstrap of tokens-per-verified-repair ratio, one-sided"
+}

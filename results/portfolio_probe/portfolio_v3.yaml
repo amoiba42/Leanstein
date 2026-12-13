@@ -1,0 +1,47 @@
+# Study 2 automation portfolio (DRAFT, not frozen). Same rules as study 1 (prereg/portfolio.yaml): two tiers,
+# heartbeat limits, fixed order, the SAME list for every condition that uses automation, no model-chosen
+# tactics. Every study 1 entry is kept, in its study 1 order, so anything study 1 proved is still proved.
+# New entries (marked "v3") target what study 1 could not prove: recursion with accumulators (induction
+# generalizing the other parameters), functional induction followed by arithmetic, case splits closed by grind
+# or omega. They were chosen on the development pool only (pilot and held-out logs, scripts/portfolio_probe.py),
+# never on the main logs.
+#
+# Template variables: as in study 1, plus
+#   {G} "generalizing <all other parameters>" for the current induction parameter {x}; an entry using {G} is
+#       skipped when the function has a single parameter (it would repeat the plain induction entry).
+version: 3
+max_entries: 40
+tiers:
+  L: {heartbeats: 50000}
+  H: {heartbeats: 200000}
+entries:
+  # ---- study 1 entries, unchanged
+  - {id: decide,         tier: L, script: "decide"}
+  - {id: simp,           tier: L, script: "simp [{F}, {P}, {Q}{H}]"}
+  - {id: simp_all,       tier: L, script: "simp_all [{F}, {P}, {Q}{H}]"}
+  - {id: unfold_omega,   tier: L, script: "unfold {F} {P} at *\nomega"}
+  - {id: simp_omega,     tier: L, script: "simp [{F}, {P}, {Q}{H}] <;> omega"}
+  - {id: simp_all_omega, tier: L, script: "simp_all [{F}, {P}, {Q}{H}] <;> omega"}
+  - {id: split_simp_all, tier: L, script: "unfold {F} {P}\nsplit <;> simp_all [{Q}{H}]"}
+  - {id: split_omega,    tier: L, script: "unfold {F} {P}\nsplit <;> (simp_all [{Q}{H}]) <;> omega"}
+  # ---- v3, light
+  - {id: simp_arith,     tier: L, script: "simp +arith [{F}, {P}, {Q}{H}]"}
+  - {id: split_ifs_omega, tier: L, script: "unfold {F} {P}\nsplit_ifs <;> omega"}
+  - {id: simp_decide,    tier: L, script: "simp [{F}, {P}, {Q}{H}] <;> decide"}
+  # ---- study 1 entries, unchanged
+  - {id: grind,          tier: H, script: "grind [{F}, {P}, {Q}{H}]"}
+  - {id: simp_grind,     tier: H, script: "simp [{F}, {P}, {Q}{H}] <;> grind"}
+  - {id: aesop,          tier: H, script: "aesop (add norm unfold [{F}, {P}, {Q}{H}])"}
+  - {id: fun_ind_simp,   tier: H, script: "{U}fun_induction {R} <;> simp_all [{F}, {P}, {Q}{H}]", foreach: R}
+  - {id: fun_ind_grind,  tier: H, script: "{U}fun_induction {R} <;> grind [{F}, {P}, {Q}{H}]", foreach: R}
+  - {id: ind_simp_all,   tier: H, script: "induction {x} <;> simp_all [{F}, {P}, {Q}{H}]", foreach: x}
+  - {id: ind_grind,      tier: H, script: "induction {x} <;> grind [{F}, {P}, {Q}{H}]", foreach: x}
+  # ---- v3, heavy
+  - {id: split_grind,        tier: H, script: "unfold {F} {P}\nsplit <;> grind [{Q}{H}]"}
+  - {id: simp_aesop,         tier: H, script: "simp [{F}, {P}, {Q}{H}] <;> aesop"}
+  - {id: fun_ind_simp_omega, tier: H, script: "{U}fun_induction {R} <;> simp_all [{F}, {P}, {Q}{H}] <;> omega", foreach: R}
+  - {id: ind_gen_simp_all,   tier: H, script: "induction {x} {G} <;> simp_all [{F}, {P}, {Q}{H}]", foreach: x}
+  - {id: ind_gen_grind,      tier: H, script: "induction {x} {G} <;> grind [{F}, {P}, {Q}{H}]", foreach: x}
+  - {id: ind_simp_omega,     tier: H, script: "induction {x} <;> simp_all [{F}, {P}, {Q}{H}] <;> omega", foreach: x}
+single_call_automation: [decide, simp, simp_all, simp_arith, omega, grind, aesop, linarith, nlinarith, norm_num,
+                         tauto, trivial, rfl, split, split_ifs, fun_induction, induction, positivity]

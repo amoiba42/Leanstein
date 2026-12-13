@@ -2,6 +2,7 @@
 (FR-COND, FR-BUD). T has no model and lives in `prl.tasks.eligibility`."""
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -18,11 +19,28 @@ from prl.models.lmstudio import InfraError
 from prl.tasks.instances import Instance
 from prl.tasks.verina import Family
 
-ALL_CONDITIONS = ("A", "B", "BP", "C", "Cplain", "S", "Splain", "Bhammer")
+ALL_CONDITIONS = ("A", "B", "BP", "C", "Cplain", "S", "Splain", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr")
 MODE = {"A": "model_proof", "B": "model_proof", "BP": "portfolio_then_model", "C": "portfolio",
-        "Cplain": "portfolio", "S": "portfolio", "Splain": "portfolio", "Bhammer": "model_proof"}
+        "Cplain": "portfolio", "S": "portfolio", "Splain": "portfolio", "Bhammer": "model_proof",
+        # study 2 ablation: code-only cells use the portfolio, proof cells try the portfolio first (as BP)
+        "Cn": "portfolio", "Cf": "portfolio", "Cr": "portfolio", "Pn": "portfolio_then_model",
+        "Pf": "portfolio_then_model"}
 ROUND_CONDITIONS = {"C", "Cplain", "S", "Splain"}
-SEQUENTIAL = {"B", "BP", "Bhammer"}
+# the study 2 cells all sample one answer per turn, so sampling never differs between them
+SEQUENTIAL = {"B", "BP", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr"}
+_IMPORT_LINE = re.compile(r"(?m)^[ \t]*import[ \t]+[^\n]*\n?")
+
+
+def normalize_imports(cand: dict[str, str]) -> tuple[dict[str, str], int]:
+    """Study 2 (prereg2 `normalize_imports: true`): delete `import` lines before the static scan. The harness
+    already imports Mathlib, so they are harmless; study 1 rejected them (D-7 format-loss re-check)."""
+    n = 0
+    out = {}
+    for k, v in cand.items():
+        v = v or ""
+        n += len(_IMPORT_LINE.findall(v))
+        out[k] = _IMPORT_LINE.sub("", v)
+    return out, n
 
 
 class Generator(Protocol):
@@ -151,6 +169,9 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
         budget.charge(comp.tokens_in + comp.tokens_out, comp.elapsed_s)
         ex = X.extract(comp.text, fn=fam.fn, header=fam.header, want_proof=want_proof, locked_names=locked_names(fam.fn, fam.aux_names))
         cand = ex.cand()
+        n_imports = 0
+        if cfg.get("normalize_imports"):
+            cand, n_imports = normalize_imports(cand)
         if ex.ok:
             vr = verify_with_infra_retry(judge, fam, cand, mode)
         else:
@@ -162,6 +183,8 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
             "extract_ok": ex.ok, "extract_error": ex.error, "extract_notes": ex.notes,
             **cand, "verify": vr.to_json(), "success": vr.success, "failure_kind": vr.failure_kind, "ts": t0,
         }
+        if cfg.get("normalize_imports"):
+            rec["import_lines_removed"] = n_imports
         if want_proof and ex.ok:
             rec.update(proof_log(cand))
         if raw_sink is not None:

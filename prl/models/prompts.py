@@ -8,11 +8,16 @@ from string import Template
 from prl.config import PATHS
 
 CONDITION_TEMPLATE = {"A": "A", "B": "B", "BP": "BP", "Bhammer": "Bhammer", "C": "C", "Cplain": "Cplain", "S": "S",
-                      "Splain": "Splain", "natural": "natural"}
-PROOF_CONDITIONS = {"A", "B", "BP", "Bhammer"}
+                      "Splain": "Splain", "natural": "natural",
+                      # study 2 ablation (prereg2): {code only, code + proof} x {neutral, friendly prompt}
+                      "Cn": "Cn", "Cf": "Cf", "Pn": "Pn", "Pf": "Pf", "Cr": "Cr"}
+PROOF_CONDITIONS = {"A", "B", "BP", "Bhammer", "Pn", "Pf"}
 TACTIC_MENU_CONDITIONS = {"Bhammer"}  # exploratory arm: B told the frozen portfolio (FR-ANA-9)
-HINT_CONDITIONS = {"C", "S"}
+HINT_CONDITIONS = {"C", "S", "Cn", "Cf", "Cr"}
 PLAIN_CONDITIONS = {"Cplain", "Splain"}
+# Study 2 proof-writing cells: the portfolio runs first (BP mode) and the feedback carries the same structural
+# hint as C (the portfolio's closest unsolved goal and pointers) plus the Lean errors of the model's own proof.
+HINT_PROOF_CONDITIONS = {"Pn", "Pf"}
 
 
 @dataclass(frozen=True)
@@ -100,6 +105,10 @@ def system() -> str:
 
 
 def feedback(cond: str, *, witness_line: str | None, errors: list[str], hint_text: str) -> str:
+    if cond in HINT_PROOF_CONDITIONS:
+        return _tmpl("feedback_proof_hint").safe_substitute(
+            hint=hint_text, errors=("Lean errors in your proof:\n" + "\n".join(errors)) if errors else "",
+        ).replace("\n\n\n", "\n").strip()
     if cond in PROOF_CONDITIONS:
         return _tmpl("feedback_proof").safe_substitute(
             witness=witness_line or "", errors=("Lean errors:\n" + "\n".join(errors)) if errors else "",

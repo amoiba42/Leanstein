@@ -14,6 +14,9 @@ ROLES = {
     "qwen3.5-9b": ("secondary", "Qwen3.5", 9.0, "lmstudio-community/Qwen3.5-9B-GGUF"),
     "goedel-code-prover-8b": ("specialist", "Goedel-Code-Prover (Qwen3)", 8.0, "mradermacher/Goedel-Code-Prover-8B-GGUF"),
     "qwen3.5-0.8b": ("natural_generator", "Qwen3.5", 0.8, "lmstudio-community/Qwen3.5-0.8B-GGUF"),
+    # study 3 precision arm: the same Qwen3.5-4B weights and converter, 8-bit (Q8_0) instead of 4-bit (Q4_K_M)
+    "qwen3.5-4b-q8": ("precision", "Qwen3.5", 4.0, "lmstudio-community/Qwen3.5-4B-GGUF"),
+    "qwen3.5-35b-a3b": ("large", "Qwen3.5 (MoE, ~3B active)", 35.0, "lmstudio-community/Qwen3.5-35B-A3B-GGUF"),
 }
 
 

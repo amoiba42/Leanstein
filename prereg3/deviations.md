@@ -1,0 +1,66 @@
+# Study 3 decisions and deviations (not part of the freeze hash)
+
+## Disclosure
+
+- **Origin.** Study 3 was planned after studies 1 and 2 had results. Study 1's results were known; study 2's
+  main results were not yet known. It responds to two limitations of studies 1 and 2:
+  - a single benchmark (VERINA);
+  - 4-bit models only.
+- **Design.** Study 2's design is reused unchanged so that no choice is tuned to VeriBench.
+
+## Decisions made before any study 3 run (2026-12-11)
+
+| decision | reason |
+|---|---|
+| VeriBench v1.3 as the second benchmark (harbor-datasets commit b47942cf) | Lean 4 + Mathlib tasks with a reference implementation and a written specification, like VERINA. CLEVER was ruled out: it has no Lean reference implementations. |
+| Specification copied verbatim, including VeriBench's existential "witness" properties | Dropping or rewriting properties would change what "verified" means. |
+| VeriBench's `Pre` and `Post_prop` get `@[reducible, simp]` | VERINA puts the same attributes on its precondition and postcondition. The test generator proves preconditions with `decide`/`simp` and needs to unfold `Pre`. The statements are unchanged. |
+| Faithfulness check: VeriBench's gold proof must prove the converted theorem | 252 of 254 eligible references pass. In the 2 failures the error is inside VeriBench's proof script ("No goals to be solved"; a type mismatch at `Nat.ne_zero_of_lt`; `results/veribench/build.jsonl`). VeriBench targets Lean 4.22, and we did not try to repair its proofs. Both families are excluded. |
+| Pilot drawn per VeriBench set; no held-out split | VERINA's split code stratifies by its own basic/advanced tiers, which VeriBench does not have. Study 3 is itself out of benchmark. |
+| Study 2's exploratory arm Cr is not repeated | It costs compute and has no confirmatory role. |
+| Precision arm: Qwen3.5-4B Q8_0, seed 11, Cn/Cf/Pn/Pf | Tests whether 4-bit quantisation drives the result, with weights and conversion held fixed. |
+| Larger-model arm: Qwen3.5-35B-A3B Q4_K_M, seed 11, Cn/Cf/Pn/Pf (added 2026-12-11, during the pilot, before the freeze) | Tests whether the result holds for a larger model. The mixture-of-experts model is chosen because its ~3B active parameters let it finish on the shared slice before the deadline; a dense 27B would not. Weights are stored on /data (the shared /scratch disk is 99% full). |
+| Separate code folder on IREL (`/scratch/inesh/pig_vb/code`) | Study 2's code folder stays byte-identical to its logged hash while study 2 runs. |
+
+## Code changes relative to study 2's code
+
+Neither change alters VERINA behaviour; tests in `tests/`.
+
+- **`prl/testgen/hidden.py`.** When a family has no VERINA `test.json`, visible inputs are parsed back from their
+  Lean literals.
+- **`prl/testgen/literals.py`.** Adds the parser for those literals. Its inverse round-trip is tested on every
+  supported type.
+
+## Infrastructure
+
+- **Shared slice.** Study 2's main runs were still running on the same slice when study 3's data were built and
+  its natural bugs generated. Wall-clock times of study 3 are therefore not comparable with study 2's. Tokens
+  and success are unaffected.
+
+## Data built before the pilot (2026-12-11, IREL; logs in /scratch/inesh/pig_vb)
+
+- Natural bugs: 61 instances from the two generators (qwen3.5-0.8b, qwen3.5-9b; study 1 settings).
+- Splits (`scripts/veribench/make_splits.py`, seed 2026): pilot 20 families (39 instances), main 232 families
+  (454 instances), no held-out split.
+- Bug-pool rule, applied mechanically before any run (`scripts/veribench/pool_decision.py`,
+  `results/study3/pool_decision.json`):
+  - Natural bugs cover 53 main families (59 instances), which is below the threshold of 60.
+  - The confirmatory pool is therefore natural ∪ mutant: 220 main families, 454 instances (395 mutant, 59 natural).
+- Study 3 code hash (sha256 over the `prl/` and `scripts/` sources): 85732b107370a477.
+- Citation correction (2026-12-11, after the freeze; wording only, no effect on the design or analysis):
+  `analysis_plan.md` cites VeriBench as "Miranda et al., ICML 2026". Its ICML listing
+  (https://icml.cc/virtual/2026/82455) shows a poster at the 3rd AI for Math Workshop at ICML 2026, not a
+  main-conference paper. The paper cites it as a workshop paper.
+- Larger-model arm hardware (2026-12-11, infrastructure only; no change to design or analysis): other users' jobs
+  filled both of GPU 1's 48 GB slices, so the 35B lane was changed to start on whichever device first had 25 GB free:
+  GPU 0 (whole card, same RTX PRO 6000 model; the user confirmed we may use it) or either GPU 1 slice. It started on
+  GPU 1 MIG device 1 at 23:08:03 and completed 11 runs (8 verified repairs, 3 out of budget; 36 attempts, none with
+  an error). The lane was then restarted to add GPU 0, which stopped that runner, and it resumed on GPU 0 at 23:09:28
+  with the remaining 1805 runs. Same weights (sha256 f25d6091...), llama.cpp commit 162e2bb2, code 85732b107370a477
+  and prereg digest. Scripts: jobs/lane_large.sh, jobs/run_job3_slice.sh.
+- Infrastructure re-run (2026-12-12, as the plan prescribes: "Infrastructure errors are re-run"): one main run
+  (s3-main-2b, condition C, seed 23, instance vb__memory_bugs_set_real__my_cpython_deque_empty_recenter__mut__boolop__1)
+  ended at 2026-12-11 14:32 in a verify-cache rename race (FileNotFoundError on the .tmp file), with no model result.
+  It was re-run on 2026-12-12 at 12:24 (verified repair), and the pipeline tail (re-verify, analysis, precision arm)
+  was repeated unchanged (jobs/rerun_infra.sh). Only the run count changed (16343 -> 16344); the confirmatory,
+  secondary and precision tables are byte-identical. No other job in studies 2 or 3 had an infrastructure failure.
