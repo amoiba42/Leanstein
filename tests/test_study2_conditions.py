@@ -7,14 +7,13 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
+from test_protocols_driver import CFG, FAM, GOOD, INST, Comp, FakeGen, FakeJudge, _out
 
 from prl.conditions import protocols as PR
 from prl.conditions.protocols import normalize_imports, run_condition
 from prl.config import PATHS, ROOT
 from prl.lean.verify import VerifyResult, classify_failure
 from prl.models import prompts as P
-
-from test_protocols_driver import CFG, FAM, GOOD, INST, Comp, FakeGen, FakeJudge, _out
 
 STUDY2 = ("Cn", "Cf", "Pn", "Pf", "Cr")
 PROOF2 = ("Pn", "Pf")

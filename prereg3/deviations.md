@@ -64,3 +64,15 @@ Neither change alters VERINA behaviour; tests in `tests/`.
   It was re-run on 2026-12-12 at 12:24 (verified repair), and the pipeline tail (re-verify, analysis, precision arm)
   was repeated unchanged (jobs/rerun_infra.sh). Only the run count changed (16343 -> 16344); the confirmatory,
   secondary and precision tables are byte-identical. No other job in studies 2 or 3 had an infrastructure failure.
+- Post-hoc additions after review of the results (2026-12-14, before any of the runs below existed; all are
+  exploratory, unadjusted and reported as such; no confirmatory test, margin or table changes):
+  - Dense mid-size arm: Qwen3.5-9B (Q4_K_M, sha256 cd76ec20..., same weights as the natural-bug generator) on the
+    main split, conditions Cn/Cf/Pn/Pf, seeds 11, 23 and 37, same budget, prompts, judge and portfolio. Motivation:
+    the 35B arm is a mixture-of-experts model with about 3B active parameters, so size and architecture are
+    confounded. Because Qwen3.5-9B also generated some natural bugs, it is also analysed without the instances it
+    generated. Runs: study folders s3-main-9b-a (seeds 11, 37, GPU 1 MIG device 0) and s3-main-9b-b (seed 23,
+    GPU 1 MIG device 1); script jobs/lane_9b.sh.
+  - Sensitivity analyses computed from the existing logs: the H1 verdict at margins of 2.5, 5 and 10 points; a
+    natural-bugs-only analysis; a bootstrap that resamples VeriBench sets (aerospace, finance, ...) and families
+    within them; tokens per run and per attempt next to tokens per verified repair; a blinded specification-gaming
+    audit on a VeriBench sample. Script: scripts/sensitivity.py.

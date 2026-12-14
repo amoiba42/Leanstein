@@ -6,6 +6,7 @@ successful runs whose proof the model wrote (not the portfolio). Reads only the 
   results/study3/        study 3 (VeriBench; Qwen3.5-2B, Qwen3.5-4B; seeds 11, 23, 37)
   results/study3_q8/     study 3 precision arm (Qwen3.5-4B at 8 bits; seed 11)
   results/study3_large/  study 3 larger-model arm (Qwen3.5-35B-A3B; seed 11)
+  results/study3_9b/     study 3 post-hoc dense mid-size arm (Qwen3.5-9B; seeds 11, 23, 37), if present
 
 Writes paper_issta/crossover_table.tex (\\crossTable) and prints the rows.
 Usage: python scripts/crossover_table.py [--root .] [--out paper_issta/crossover_table.tex]
@@ -23,12 +24,14 @@ from study2_analysis import NICE, pts  # noqa: E402
 
 PROOF = ("Pn", "Pf")
 ARMS = [("VERINA", "study2", "4", "3"), ("VeriBench", "study3", "4", "3"), ("VeriBench", "study3_q8", "8", "1"),
-        ("VeriBench", "study3_large", "4", "1")]
+        ("VeriBench", "study3_large", "4", "1"), ("VeriBench", "study3_9b", "4", "3")]
 
 
 def rows(root: Path) -> list[dict]:
     out = []
     for bench, d, bits, seeds in ARMS:
+        if not (root / "results" / d / "confirmatory.csv").exists():
+            continue
         conf = pd.read_csv(root / "results" / d / "confirmatory.csv")
         cells = pd.read_csv(root / "results" / d / "cells.csv")
         for _, c in conf.iterrows():
