@@ -16,8 +16,7 @@ from prl.analysis.study2 import analyze_study2  # noqa: E402
 from prl.config import PATHS, ROOT, ensure_dir, study_config  # noqa: E402
 
 NICE = {"qwen3.5-2b": "Qwen3.5-2B", "qwen3.5-4b": "Qwen3.5-4B", "gemma-4-e4b-it": "Gemma-4-E4B",
-        "qwen3.5-4b-q8": "Qwen3.5-4B (8-bit)", "qwen3.5-35b-a3b": "Qwen3.5-35B-A3B",
-        "qwen3.5-9b": "Qwen3.5-9B"}
+        "qwen3.5-4b-q8": "Qwen3.5-4B (8-bit)", "qwen3.5-35b-a3b": "Qwen3.5-35B-A3B"}
 
 
 def pts(v: float) -> str:
@@ -35,7 +34,7 @@ def pval(p: float) -> str:
 def tex(res: dict, split: str, *, study: str = "Study 2", label: str = "s2", macro: str = "sTwo",
         sec_note: str = "Gemma secondary, unadjusted.") -> str:
     """LaTeX macros for the paper. The defaults are study 2's; scripts/veribench/paper_tex.py passes study 3's."""
-    c, s = res["confirmatory"], res["secondary"]
+    c, s, cells = res["confirmatory"], res["secondary"], res["cells"]
     prim = c[c.primary] if len(c) else c
     h1_all = bool(len(prim)) and bool((prim.p_noninf_holm < 0.05).all())
     h2_all = bool(len(prim)) and bool((prim.p_cost_holm < 0.05).all())

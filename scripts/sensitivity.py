@@ -7,7 +7,11 @@ For every arm (benchmark x model x precision) it reports:
   pools.csv    code - proof and the token ratio per verified repair on natural bugs only and on mutants only
                (and, for Qwen3.5-9B, without the natural bugs that Qwen3.5-9B itself generated).
   sets.csv     VeriBench only: the 90% CI of code - proof from a two-level bootstrap that resamples VeriBench sets
-               and then families within each drawn set, next to the family-level CI.
+               and then families within each drawn set, next to the family-level CI. The two-level bootstrap
+               counts the within-set variance twice, so it is conservative; leave-one-set-out is reported next to it.
+  loso.csv     VeriBench only: code - proof with each set left out in turn (sets.csv gives the range).
+  seed11.csv   every arm at seed 11 only, the one seed all arms share: code - proof with 90% CI, and the share of
+               the code + proof row's successful runs whose proof the model wrote.
   tokens.csv   code / proof token ratios per verified repair, per run and per model call (attempt), with 95%
                family-bootstrap CIs.
 Writes results/sensitivity/*.csv, summary.md and paper_issta/sensitivity.tex.
@@ -95,7 +99,7 @@ def fam_agg(df: pd.DataFrame, cells, model, kinds) -> pd.DataFrame:
 
 
 def analyse(root: Path, arms: list[str]) -> dict[str, pd.DataFrame]:
-    out = {k: [] for k in ("margins", "pools", "sets", "tokens")}
+    out = {k: [] for k in ("margins", "pools", "sets", "loso", "seed11", "tokens")}
     for key in arms:
         bench, prereg, dirs, models, _, primary = ARMS[key]
         paths = [root / "runs" / d for d in dirs]
@@ -147,9 +151,28 @@ def analyse(root: Path, arms: list[str]) -> dict[str, pd.DataFrame]:
                 fams, x, y = _paired(df, CODE_CELLS, PROOF_CELLS, m, KINDS)
                 _, flo, fhi = S.cluster_bootstrap_diff(x, y, B=B, seed=seed, level=0.90)
                 slo, shi = set_bootstrap(fams, x - y, B=B, seed=seed)
-                out["sets"].append({"model": m, "families": len(fams), "sets": len({vb_set(f) for f in fams}),
+                sets = np.array([vb_set(f) for f in fams])
+                loso = []
+                for st in sorted(set(sets)):
+                    keep = sets != st
+                    loso.append({"model": m, "left_out": st, "families": int(keep.sum()),
+                                 "diff": float((x[keep] - y[keep]).mean())})
+                out["loso"] += loso
+                ld = pd.DataFrame(loso).set_index("left_out")["diff"]
+                out["sets"].append({"model": m, "families": len(fams), "sets": len(set(sets)),
                                     "diff": float((x - y).mean()), "family_ci90_lo": flo, "family_ci90_hi": fhi,
-                                    "set_ci90_lo": slo, "set_ci90_hi": shi})
+                                    "set_ci90_lo": slo, "set_ci90_hi": shi,
+                                    "loso_min": float(ld.min()), "loso_min_set": ld.idxmin(),
+                                    "loso_max": float(ld.max()), "loso_max_set": ld.idxmax()})
+            s11 = df[df.seed == 11]
+            fams, x, y = _paired(s11, CODE_CELLS, PROOF_CELLS, m, KINDS)
+            d, lo, hi = S.cluster_bootstrap_diff(x, y, B=B, seed=seed, level=0.90)
+            pb = s11[s11.condition.isin(PROOF_CELLS) & (s11.model == m) & s11.kind.isin(KINDS) & s11.success]
+            k = int((pb.proof_source == "model").sum())
+            out["seed11"].append({"benchmark": bench, "model": m, "seeds_in_arm": int(df[df.model == m].seed.nunique()),
+                                  "families": len(fams), "diff": d, "ci90_lo": lo, "ci90_hi": hi,
+                                  "model_proved": k, "proof_successes": len(pb),
+                                  "share": k / len(pb) if len(pb) else float("nan")})
             fc, fp = fam_agg(df, CODE_CELLS, m, KINDS), fam_agg(df, PROOF_CELLS, m, KINDS)
             row = {"benchmark": bench, "model": m}
             for name, num, den in (("per_repair", "tokens", "succ"), ("per_run", "tokens", "runs"),
@@ -178,8 +201,9 @@ def tex(res: dict[str, pd.DataFrame]) -> str:
          r"\caption{Sensitivity of code only $-$ code + proof (points; exploratory, post hoc). Margins: verdict of "
          r"the non-inferiority test at each margin (Holm-adjusted within the study for the primary models, as in "
          r"the confirmatory test; unadjusted otherwise); \checkmark{} = non-inferior. Natural / mutants: the "
-         r"difference on each bug kind alone, with 90\% CI (VERINA 33 / 105 families, VeriBench 53 / 216). Sets: 90\% CI when VeriBench sets, then families "
-         r"within them, are resampled.}",
+         r"difference on each bug kind alone, with 90\% CI (VERINA 33 / 105 families, VeriBench 53 / 216); estimates, "
+         r"not tests. Sets: 90\% CI when VeriBench's 29 sets, then families within them, are resampled "
+         r"(conservative; leave-one-set-out ranges are in \cref{tab:seed11}).}",
          r"\label{tab:sens}",
          r"\begin{tabular}{@{}llrcccrrr@{}}", r"\toprule",
          r"Bench. & Model & $\Delta$ & 2.5 & 5 & 10 & Natural & Mutants & Sets \\", r"\midrule"]
@@ -209,6 +233,20 @@ def tex(res: dict[str, pd.DataFrame]) -> str:
         cell = [f"{r[k]:.2f} [{r[k + '_lo']:.2f}, {r[k + '_hi']:.2f}]" for k in ("per_repair", "per_run", "per_call")]
         L.append(f"{r.benchmark} & {NICE.get(r.model, r.model)} & " + " & ".join(cell)
                  + f" & {r.calls_per_run_code:.1f}, {r.calls_per_run_proof:.1f} \\\\")
+    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}",
+          r"\begin{table}[t]", r"\centering", r"\small",
+          r"\caption{Every arm at seed 11, the one seed all arms ran: code only $-$ code + proof (points, 90\% CI) "
+          r"and the share of the code + proof row's successful runs whose proof the model wrote. LOSO: range of "
+          r"$\Delta$ over all seeds when each of VeriBench's 29 sets in turn is left out.}",
+          r"\label{tab:seed11}", r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
+          r"Bench. & Model & Seeds & $\Delta$ at seed 11 & Model-proved at seed 11 & LOSO \\", r"\midrule"]
+    def loso_range(m):
+        s = se[se.model == m]
+        return f"{pt(s.loso_min.iloc[0])} to {pt(s.loso_max.iloc[0])}" if len(s) else "--"
+    for _, r in res["seed11"].sort_values(["share", "diff"], ascending=[True, False]).iterrows():
+        L.append(f"{r.benchmark} & {NICE.get(r.model, r.model)} & {r.seeds_in_arm} & {pt(r['diff'])} "
+                 f"[{pt(r.ci90_lo)}, {pt(r.ci90_hi)}] & {r.model_proved}/{r.proof_successes} "
+                 f"({100 * r.share:.1f}\\%) & {loso_range(r.model) if r.benchmark == 'VeriBench' else '--'} \\\\")
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", "}"]
     return "\n".join(L) + "\n"
 
@@ -225,11 +263,13 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     md = ["# Sensitivity analyses (post hoc, exploratory; scripts/sensitivity.py)\n"]
     for k, v in res.items():
-        v.to_csv(out / f"{k}.csv", index=False)
+        v.to_csv(out / f"{k}.csv", index=False, lineterminator="\n")
         md += [f"## {k}\n", _md_table(v) if not v.empty else "(none)\n"]
-    (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
+    (out / "summary.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
     if not a.no_tex:
-        (root / "paper_issta" / "sensitivity.tex").write_text(tex(res), encoding="utf-8")
+        tex_out = root / "paper_issta" / "sensitivity.tex"
+        tex_out.parent.mkdir(parents=True, exist_ok=True)
+        tex_out.write_text(tex(res), encoding="utf-8", newline="\n")
     print("\n".join(md))
     return 0
 

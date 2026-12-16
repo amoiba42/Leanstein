@@ -22,6 +22,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from study2_analysis import NICE, pts  # noqa: E402
 
+# study2_analysis.py is frozen (results/study3/code_manifest_irel.sha256), so arms added later are named here
+NICE = {**NICE, "qwen3.5-9b": "Qwen3.5-9B"}
+
 PROOF = ("Pn", "Pf")
 ARMS = [("VERINA", "study2", "4", "3"), ("VeriBench", "study3", "4", "3"), ("VeriBench", "study3_q8", "8", "1"),
         ("VeriBench", "study3_large", "4", "1"), ("VeriBench", "study3_9b", "4", "3")]
@@ -73,6 +76,7 @@ def main() -> int:
     for r in rs:
         print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()})
     out = Path(a.out) if a.out else root / "paper_issta" / "crossover_table.tex"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(tex(rs), encoding="utf-8", newline="\n")
     return 0
 

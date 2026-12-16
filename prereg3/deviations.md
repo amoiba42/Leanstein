@@ -76,3 +76,42 @@ Neither change alters VERINA behaviour; tests in `tests/`.
     natural-bugs-only analysis; a bootstrap that resamples VeriBench sets (aerospace, finance, ...) and families
     within them; tokens per run and per attempt next to tokens per verified repair; a blinded specification-gaming
     audit on a VeriBench sample. Script: scripts/sensitivity.py.
+- Code hash correction (recorded 2026-12-16; found while checking the code hash against the frozen folder):
+  - The code hash 85732b107370a477 logged above and printed by every study 3 job is the content of the file
+    CODE_SHA256, which jobs/pipeline3.sh wrote once at 2026-12-11 12:58:02 with
+    `find prl scripts -name '*.py' | sort | xargs sha256sum | sha256sum | cut -c1-16`. At 13:06:51, during the
+    pilot and before the freeze (13:42:12) and before any main run, one line was added to prl/models/registry.py:
+    the ROLES entry for qwen3.5-35b-a3b (model metadata: role, family, size, download repository). No other file
+    under prl/ or scripts/ changed after 12:58:02 (checked by inode change time). Removing that line gives
+    85732b107370a477 again.
+  - The code that ran every study 3 main run (the 2B and 4B arms, the 8-bit, 35B and 9B arms) therefore hashes to
+    bd9d6b0ebc49094e. Its per-file listing is results/study3/code_manifest_irel.sha256, taken from the frozen folder
+    on 2026-12-16; the SHA-256 of that file is the code hash. The job logs still print 85732b107370a477 because they
+    read CODE_SHA256, which was not rewritten.
+  - The hash describes the frozen folder on IREL, not this repository. Checked against that listing, every file
+    under prl/ here is identical. One file differs: scripts/study2_analysis.py, whose LaTeX helpers (tex(), NICE)
+    were extended for the paper after the freeze; its analysis comes from prl/analysis/study2.py, which is
+    identical. Seven post-hoc scripts are not in the frozen folder: scripts/audit/{make_blind_packet,score_blind,
+    score_veribench,veribench_sample}.py, scripts/crossover_table.py, scripts/sensitivity.py and
+    scripts/veribench/paper_tex.py. They only read logs and results. Recompute with
+    `sha256sum -c results/study3/code_manifest_irel.sha256`.
+- Review of the post-hoc analyses (2026-12-16, before any audit rating; exploratory):
+  - The set-level bootstrap resamples sets and then families within sets, which counts within-set variance twice
+    and is conservative. sensitivity.py now also reports leave-one-set-out differences (results/sensitivity/loso.csv)
+    and the number of sets.
+  - The crossover table mixes arms with three seeds and with one seed. sensitivity.py now also reports every arm at
+    seed 11 alone (results/sensitivity/seed11.csv), with the model-proved share at that seed. The paper presents the
+    model-proved share as the mechanism of the crossover, not as an independent predictor, because it is measured
+    on the same runs as the difference.
+  - Natural-bug-only results are reported as estimates with intervals, without a verdict.
+  - The VeriBench audit sample was redrawn before any rating. Instead of an equal draw within each arm, each arm's
+    25 runs are stratified by specification type and the 13 come from partial specifications (no `↔` in the
+    postcondition: bounds, fixed-point identities and existential witness properties only), where specification
+    gaming is possible; these are about 10% of the distinct successful programs. 125 runs give 114 distinct
+    programs (54 partial, 60 exact). Statistics fixed before rating: results/audit_veribench/analysis_plan.md
+    (sha256 d7aed40bcdf9c1bc...): majority of three raters; per stratum the flagged count with an exact 95%
+    interval, or the one-sided 95% upper bound when none is flagged; a stratum-weighted rate over all distinct
+    successful programs; Gwet's AC1 as the agreement statistic, Fleiss' kappa for reference only.
+    Script: scripts/audit/score_veribench.py.
+  - The first blind audit's open flag (item I045) was adjudicated by evaluating the program in Lean:
+    results/audit_blind/round_2026-12-11/adjudication.md. It is not specification gaming.
