@@ -1,0 +1,80 @@
+# Study 4 configuration. Used with PRL_PREREG=prereg4 from the study 4 code folder, whose prl/ and scripts/ are
+# byte-identical to study 3's (code hash bd9d6b0ebc49094e; results/study3/code_manifest_irel.sha256).
+# A prospective test of the model-proved-share rule (prereg4/analysis_plan.md) on three model families not used in
+# studies 2 and 3 on VeriBench. Benchmark, families, splits, instances, bug pool, prompts, feedback, budget,
+# decoding, judge, hints and portfolio are study 3's, byte-identical.
+study_id: prl-study4
+
+lean:
+  wall_guard_s: 120        # per Lean request; hang protection only (proof decisions use heartbeats); must be >= 50
+                           # portfolio entries get max(30, wall_guard_s / 4) each
+  workers: 0               # 0 = derive from free RAM at start (prl.lean.runner.auto_workers), max 6
+  mem_limit_gb: 4          # Windows Job Object cap per Lean worker (Mathlib alone needs ~1.8-2.7 GB)
+  test_heartbeats: 0       # 0 = Lean default for test guards
+  batch_wall_s: 20         # dataset building: wall guard per candidate test run (mutants may not terminate)
+
+budget:                    # per (instance, condition, model, seed); first binding cap ends the run
+  n_gen: 8
+  max_total_tokens: 48000
+  max_completion_tokens: 1536
+  max_infer_s: 600
+
+decoding: {temperature: 0.7, top_p: 0.95, reasoning_effort: none}
+c_round_k: 2               # C/Cplain/S/Splain sample k candidates per feedback round
+history_turns: 2           # previous turns kept verbatim in the conversation (all conditions)
+seeds: [11, 23, 37]
+
+models:                    # model keys served by llama.cpp (GGUF 4-bit, Q4_K_M); files and SHA-256 in analysis_plan.md
+  primary: [gemma-4-e4b-it, phi-4-mini-instruct, deepseek-prover-v2-7b]
+  secondary: []
+  specialist: []
+  natural_generators: [qwen3.5-0.8b, qwen3.5-9b]   # study 3's bug sources (data reused, nothing regenerated)
+
+# Ablation (study 2a): {code only, code + proof} x {neutral, automation-friendly prompt}. All four cells sample one
+# answer per turn and get C's structural hint (the proof cells also see their own proof's Lean errors).
+# C and BP are re-run unchanged as anchors to study 1 (C vs Cf: pairs; BP vs Pn: feedback = "BP+").
+conditions: [Cn, Cf, Pn, Pf]   # study 4 runs only the 2x2 cells
+normalize_imports: true      # delete `import` lines before the static scan (all conditions)
+specialist_conditions: [A, B]
+shaping_conditions: [S, Splain]
+# No exploratory arm.
+exploratory_conditions: []
+crosseval_conditions: [B]          # FR-ANA-7: B attempts re-verified through C's pipeline (secondary)
+
+# Study 3's VeriBench splits, reused unchanged (data/ is copied from the study 3 folder).
+splits: {pilot_n: 20, heldout_frac: 0.0, seed: 2026}
+mutants_per_family: 2
+hidden_tests: {per_family: 30, seed: 7, candidates_factor: 4}
+natural: {samples: 4, per_family_per_generator: 1}   # resample cap (G13)
+
+bugs:
+  # Primary (confirmatory) bug pool, decided before any result (G1): natural bugs if they cover at least
+  # `min_natural_families` eligible families of the confirmatory split, otherwise natural ∪ mutant.
+  # Mutants are always also reported separately (controlled, per-operator analysis).
+  primary: natural
+  min_natural_families: 60
+  fallback: natural+mutant
+
+energy:
+  cpu_watts_per_thread: 5.47     # AMD Threadripper PRO 7975WX, 350 W TDP / 64 threads (estimate)
+  grid_kg_co2_per_kwh: 0.716     # India CEA grid average (estimate)
+
+analysis:
+  bootstrap: 10000
+  permutations: 100000
+  alpha: 0.05
+  seed: 99
+  revert_distance: 0.15
+  audit_frac: 0.10               # plus every success carrying a degeneracy flag (G11)
+  study2:                        # same H1 margin as studies 2 and 3 (family-rate fraction)
+    margin: 0.05
+  study4:                        # prediction rule, fixed before the pilot (prereg4/analysis_plan.md)
+    share_low: 0.01              # pilot share below this: code only predicted non-inferior
+    share_high: 0.05             # pilot share at or above this: code only predicted behind
+    min_pilot_successes: 10      # fewer successful Pn/Pf pilot runs: no prediction
+  power:                         # pre-freeze simulation from the study 3 pilot, at alpha / 4
+    target: 0.80
+    sims: 500
+    permutations: 999
+    seed: 4242
+    n_max: 600
