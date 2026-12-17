@@ -37,3 +37,16 @@ Excluded from the freeze digest (like every `prereg*/deviations.md`); every entr
   before queueing the pilots. Pilot logs print `prereg=unfrozen` because `prl run` records the freeze digest only
   for main and held-out runs (prl/cli.py, as in study 3's pilot); the freeze itself predates every study 4 run
   (FREEZE.json `frozen_at` 16:36:32; pushed to GitHub at 16:36:43 as commit f049d6a).
+- 2026-12-17 01:48:06: pilots done (Gemma 20:00, Phi 20:40, DeepSeek-Prover 01:48; each 468 runs). Predictions
+  written mechanically by `prereg4/analysis/predict.py`: Gemma-4-E4B 0/130 model-proved -> NI; Phi-4-mini 0/88 ->
+  NI; DeepSeek-Prover-V2-7B 1/67 (1.5%) -> no prediction (share between the thresholds). `predictions.json`
+  SHA-256 aebafdfb127de9b056924a459f73506a87c60ac2711a5ee67a0d4dc8c184c003. Committed and pushed before any main
+  run; the main runs start only after `jobs/PREDICTIONS_PUSHED` (which records the commit) is created.
+- Earlier load failures (out of GPU memory while other jobs held the device): Phi pilot once (18:16), DeepSeek pilot
+  once (18:44); both requeued and completed on retry. No run was lost or repeated.
+- 2026-12-17 01:59-06:08: every main job was refused by `prl run` ("prereg/ differs from FREEZE.json:
+  analysis/__pycache__/common.cpython-312.pyc"): running the frozen `predict.py` had written a Python bytecode cache
+  inside `prereg4/analysis/`. No main run was executed (no `runs/s4-main-*` folder existed). The cache folder was
+  deleted (the frozen files themselves never changed; the freeze check passes again with digest 0e926ceb), the job
+  scripts now set `PYTHONDONTWRITEBYTECODE=1`, and the pipeline was restarted at the main stage; the pilots and
+  predictions were not rerun.

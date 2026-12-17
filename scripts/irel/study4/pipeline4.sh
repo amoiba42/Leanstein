@@ -8,6 +8,8 @@
 # 4. re-verification of every main success, then prereg4/analysis/analyze.py
 # One worker per allowed device takes the next queued job whose model fits in its free memory. Re-running resumes:
 # finished jobs are skipped and unfinished ones continue in their own study folder.
+# no bytecode caches: a __pycache__ folder inside prereg4/ breaks the freeze check
+export PYTHONDONTWRITEBYTECODE=1
 set -uo pipefail
 S4=/scratch/inesh/pig_s4/code; L=$S4/jobs/logs; Q=$S4/jobs/queue
 PY=/scratch/inesh/Leanstein/.venv/bin/python

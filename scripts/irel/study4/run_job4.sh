@@ -2,6 +2,8 @@
 # Study 4 (prereg4): one `prl run` on a chosen device. Usage: SLICE=<uuid> run_job4.sh NAME PORT -- <prl run args...>
 # Allowed devices: GPU 0 (whole card) and GPU 1's two 2g.48gb slices (as in study 3). Runs in /scratch/inesh/pig_s4/code
 # with PRL_PREREG=prereg4. Re-running resumes.
+# no bytecode caches: a __pycache__ folder inside prereg4/ breaks the freeze check
+export PYTHONDONTWRITEBYTECODE=1
 set -euo pipefail
 NAME=$1; PORT=$2; shift 3
 . /scratch/inesh/irel_jobs/env.sh
