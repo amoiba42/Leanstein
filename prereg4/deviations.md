@@ -50,3 +50,7 @@ Excluded from the freeze digest (like every `prereg*/deviations.md`); every entr
   deleted (the frozen files themselves never changed; the freeze check passes again with digest 0e926ceb), the job
   scripts now set `PYTHONDONTWRITEBYTECODE=1`, and the pipeline was restarted at the main stage; the pilots and
   predictions were not rerun.
+- 2026-12-17 12:56: a supervisor (`jobs/supervisor4.sh`) now runs beside the pipeline. It requeues any job the
+  pipeline gave up on, restarts the pipeline if it stops before S4_DONE (only when no job is running), and runs a
+  second worker on GPU 1's MIG device 0 (`jobs/extra_worker4.sh`, port 1284), which uses the pipeline's own job
+  definitions. This changes where and when jobs run, not how: same commands, models, settings and freeze check.
