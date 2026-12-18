@@ -235,7 +235,7 @@ def tex(res: dict[str, pd.DataFrame]) -> str:
                  + f" & {r.calls_per_run_code:.1f}, {r.calls_per_run_proof:.1f} \\\\")
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table}",
           r"\begin{table}[t]", r"\centering", r"\small",
-          r"\caption{Every arm at seed 11, the one seed all arms ran: code only $-$ code + proof (points, 90\% CI) "
+          r"\caption{Every arm of studies 2 and 3 at seed 11, the one seed all of them ran: code only $-$ code + proof (points, 90\% CI) "
           r"and the share of the code + proof row's successful runs whose proof the model wrote. LOSO: range of "
           r"$\Delta$ over all seeds when each of VeriBench's 29 sets in turn is left out.}",
           r"\label{tab:seed11}", r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",

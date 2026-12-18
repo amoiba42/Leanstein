@@ -7,6 +7,7 @@ successful runs whose proof the model wrote (not the portfolio). Reads only the 
   results/study3_q8/     study 3 precision arm (Qwen3.5-4B at 8 bits; seed 11)
   results/study3_large/  study 3 larger-model arm (Qwen3.5-35B-A3B; seed 11)
   results/study3_9b/     study 3 post-hoc dense mid-size arm (Qwen3.5-9B; seeds 11, 23, 37), if present
+  results/study4/        study 4 (VeriBench; Gemma-4-E4B, Phi-4-mini-instruct, DeepSeek-Prover-V2-7B; seeds 11, 23, 37)
 
 Writes paper_issta/crossover_table.tex (\\crossTable) and prints the rows.
 Usage: python scripts/crossover_table.py [--root .] [--out paper_issta/crossover_table.tex]
@@ -23,16 +24,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from study2_analysis import NICE, pts  # noqa: E402
 
 # study2_analysis.py is frozen (results/study3/code_manifest_irel.sha256), so arms added later are named here
-NICE = {**NICE, "qwen3.5-9b": "Qwen3.5-9B"}
+NICE = {**NICE, "qwen3.5-9b": "Qwen3.5-9B", "gemma-4-e4b-it": "Gemma-4-E4B", "phi-4-mini-instruct": "Phi-4-mini",
+        "deepseek-prover-v2-7b": "DeepSeek-Prover-V2-7B"}
 
 PROOF = ("Pn", "Pf")
-ARMS = [("VERINA", "study2", "4", "3"), ("VeriBench", "study3", "4", "3"), ("VeriBench", "study3_q8", "8", "1"),
-        ("VeriBench", "study3_large", "4", "1"), ("VeriBench", "study3_9b", "4", "3")]
+# (study, benchmark, results folder, bits, seeds)
+ARMS = [("2", "VERINA", "study2", "4", "3"), ("3", "VeriBench", "study3", "4", "3"),
+        ("3", "VeriBench", "study3_q8", "8", "1"), ("3", "VeriBench", "study3_large", "4", "1"),
+        ("3", "VeriBench", "study3_9b", "4", "3"), ("4", "VeriBench", "study4", "4", "3")]
 
 
 def rows(root: Path) -> list[dict]:
     out = []
-    for bench, d, bits, seeds in ARMS:
+    for study, bench, d, bits, seeds in ARMS:
         if not (root / "results" / d / "confirmatory.csv").exists():
             continue
         conf = pd.read_csv(root / "results" / d / "confirmatory.csv")
@@ -40,29 +44,34 @@ def rows(root: Path) -> list[dict]:
         for _, c in conf.iterrows():
             p = cells[(cells.model == c.model) & cells.condition.isin(PROOF)]
             k, n = int(p.proved_by_model.sum()), int(p.successes.sum())
-            out.append({"benchmark": bench, "model": c.model, "bits": bits,
-                        "seeds": "1" if c.model == "gemma-4-e4b-it" else seeds, "families": int(c.families),
+            ratio = float(c["ratio"] if "ratio" in c else c["token_ratio"])  # study 4 names it token_ratio
+            out.append({"study": study, "benchmark": bench, "model": c.model, "bits": bits,
+                        # study 2 ran its secondary model Gemma on seed 11 only; study 4 runs it on three seeds
+                        "seeds": "1" if (study == "2" and c.model == "gemma-4-e4b-it") else seeds,
+                        "families": int(c.families),
                         "rate_code": float(c.rate_code), "rate_proof": float(c.rate_proof), "diff": float(c["diff"]),
-                        "ci90_lo": float(c.ci90_lo), "ci90_hi": float(c.ci90_hi), "ratio": float(c.ratio),
+                        "ci90_lo": float(c.ci90_lo), "ci90_hi": float(c.ci90_hi), "ratio": ratio,
                         "model_proved": k, "proof_successes": n, "share": k / n if n else float("nan")})
     return out
 
 
 def tex(rs: list[dict]) -> str:
     lines = [r"\begin{table}[t]", r"\centering\small",
-             r"\caption{Code only versus code + proof across all arms (studies 2 and 3, the four 2$\times$2 cells). "
+             r"\caption{Code only versus code + proof in every arm of studies 2 to 4 (the four 2$\times$2 cells; study 2 "
+             r"on VERINA, studies 3 and 4 on VeriBench). "
              r"$\Delta$ is the code-only row (Cn, Cf) minus the code + proof row (Pn, Pf) in points of family "
              r"verified-repair rate, with 90\% CI; Tok. is tokens per verified repair, code-only over code + proof; "
              r"Model-proved is the share of the code + proof row's successful runs whose proof the model wrote rather "
-             r"than the portfolio. Rows are sorted by that share.}",
+             r"than the portfolio (study 4: in the main runs; its predictions used the pilot). Rows are sorted by "
+             r"that share.}",
              r"\label{tab:cross}", r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
-             r"Benchmark & Model & Bits & Seeds & $\Delta$ & 90\% CI & Tok. & Model-proved \\", r"\midrule"]
+             r"Study & Model & Bits & Seeds & $\Delta$ & 90\% CI & Tok. & Model-proved \\", r"\midrule"]
     for r in sorted(rs, key=lambda r: (r["share"], -r["diff"])):
-        lines.append(f"{r['benchmark']} & {NICE.get(r['model'], r['model']).replace(' (8-bit)', '')} & {r['bits']} & "
+        lines.append(f"{r['study']} & {NICE.get(r['model'], r['model']).replace(' (8-bit)', '')} & {r['bits']} & "
                      f"{r['seeds']} & {pts(r['diff'])} & [{pts(r['ci90_lo'])}, {pts(r['ci90_hi'])}] & "
                      f"{r['ratio']:.2f} & {r['model_proved']}/{r['proof_successes']} ({100 * r['share']:.1f}\\%) \\\\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
-    return ("% Generated by scripts/crossover_table.py from results/study2*, results/study3*. Do not edit.\n"
+    return ("% Generated by scripts/crossover_table.py from results/study2*, results/study3*, results/study4. Do not edit.\n"
             + r"\newcommand{\crossTable}{" + "\n".join(lines) + "}\n")
 
 
