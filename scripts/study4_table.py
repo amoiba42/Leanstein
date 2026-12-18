@@ -32,12 +32,12 @@ def tex(root: Path) -> str:
     pred = {a["model"]: a for a in json.loads((root / "results/study4/predictions.json").read_text("utf-8"))["arms"]}
     conf = pd.read_csv(root / "results/study4/confirmatory.csv")
     lines = [r"\begin{table}[t]", r"\centering\footnotesize",
-             r"\caption{Study 4, the prospective test. Pilot: successful code + proof runs whose proof the model wrote, "
-             r"and the prediction the frozen rule derived from that share (below 1\%: code only non-inferior; 5\% or "
-             r"more: behind; in between: none). Main: family verified-repair rate of the code-only row (Cn, Cf) and the "
-             r"code + proof row (Pn, Pf) over 220 families and three seeds; difference with 90\% CI; one-sided $p$ of "
-             r"the predicted non-inferiority at a 5-point margin, Holm-adjusted over the predicted arms; tokens per "
-             r"verified repair, code only over code + proof, with 95\% CI.}",
+             r"\caption{Study 4, the prospective test. Pilot columns give the successful code + proof runs whose proof the model wrote, "
+             r"and the prediction the frozen rule derived from that share (code only non-inferior below 1\%, behind at 5\% or "
+             r"more, none in between). Main columns give the family verified-repair rate of the code-only row (Cn, Cf) and "
+             r"the code + proof row (Pn, Pf) over 220 families and three seeds, their difference with 90\% CI, the "
+             r"one-sided $p$ of the predicted non-inferiority at a 5-point margin (Holm-adjusted over the predicted arms), "
+             r"and the tokens per verified repair of code only over code + proof, with 95\% CI.}",
              r"\label{tab:s4}", r"\setlength{\tabcolsep}{3.5pt}", r"\begin{tabular}{@{}lrlrrrrrr@{}}", r"\toprule",
              r" & \multicolumn{2}{c}{Pilot} & \multicolumn{6}{c}{Main} \\",
              r"\cmidrule(lr){2-3}\cmidrule(l){4-9}",

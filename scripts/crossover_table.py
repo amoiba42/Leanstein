@@ -57,12 +57,12 @@ def rows(root: Path) -> list[dict]:
 
 def tex(rs: list[dict]) -> str:
     lines = [r"\begin{table}[t]", r"\centering\small",
-             r"\caption{Code only versus code + proof in every arm of studies 2 to 4 (the four 2$\times$2 cells; study 2 "
+             r"\caption{Code only versus code + proof in every arm of studies 2 to 4 (the four 2$\times$2 cells, with study 2 "
              r"on VERINA, studies 3 and 4 on VeriBench). "
              r"$\Delta$ is the code-only row (Cn, Cf) minus the code + proof row (Pn, Pf) in points of family "
-             r"verified-repair rate, with 90\% CI; Tok. is tokens per verified repair, code-only over code + proof; "
+             r"verified-repair rate, with 90\% CI. Tok. is tokens per verified repair, code-only over code + proof. "
              r"Model-proved is the share of the code + proof row's successful runs whose proof the model wrote rather "
-             r"than the portfolio (study 4: in the main runs; its predictions used the pilot). Rows are sorted by "
+             r"than the portfolio, measured for study 4 in the main runs (its predictions used the pilot). Rows are sorted by "
              r"that share.}",
              r"\label{tab:cross}", r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
              r"Study & Model & Bits & Seeds & $\Delta$ & 90\% CI & Tok. & Model-proved \\", r"\midrule"]
