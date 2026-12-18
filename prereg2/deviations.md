@@ -51,3 +51,15 @@ pipeline (pilot -> power note -> freeze -> main runs) can run unattended on IREL
 | Cr runs on both primary models (3 seeds); Gemma runs C, BP, Cn, Cf, Pn, Pf with seed 11 | Compute fits (study 1 ran 12,249 runs in 14.7 h) |
 | The freeze is taken automatically after the power note is written; no prereg2 file is edited between the pilot and the freeze | Removes any chance of tuning on the pilot |
 | The pilot summary (`results/study2_pilot/`) is calibration only and is never pooled with the study | As study 1 |
+
+## Post-hoc check: the 600 s inference cap (2026-12-18, exploratory)
+
+Logged before any of its runs. A log audit (`scripts/log_audit.py`, `scripts/reviewer_checks.py`) found that the
+600 s inference cap, whose wall-clock time depends on other users' jobs on the shared GPUs, stopped 282 of study 2's
+Qwen3.5-4B runs (81 in Pn and Pf, 4 in Cn and Cf, the rest in the anchors and Cr) and 234 of Gemma-4-E4B's (217 in
+Pn and Pf). To measure what the cap cost each cell, the four 2x2 cells are re-run with the cap lifted
+(`budget.max_infer_s` 600 -> 1000000, so only the 8 generations and 48k tokens bind), everything else unchanged:
+study 2's code, data, prompts, portfolio and judge byte for byte (copied from the frozen study 2 folder into
+`/scratch/inesh/pig_s2nt`, `scripts/irel/study2_notime/`), Qwen3.5-4B with seeds 11, 23 and 37 and Gemma-4-E4B with
+seed 11, main split. The runs carry `prereg=unfrozen` because the copied configuration differs from the frozen one in
+that value. They are exploratory, never replace the confirmatory runs, and are reported as a sensitivity check.

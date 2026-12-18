@@ -115,3 +115,13 @@ Neither change alters VERINA behaviour; tests in `tests/`.
     Script: scripts/audit/score_veribench.py.
   - The first blind audit's open flag (item I045) was adjudicated by evaluating the program in Lean:
     results/audit_blind/round_2026-12-11/adjudication.md. It is not specification gaming.
+
+## Post-hoc: seeds 23 and 37 for the precision and larger-model arms (2026-12-18, exploratory)
+
+Logged before any of these runs. Review pointed out that the 8-bit arm (Qwen3.5-4B Q8_0) and the larger-model arm
+(Qwen3.5-35B-A3B) rest on seed 11 alone although they carry the largest deficits of code only. Both arms are re-run
+with seeds 23 and 37 on the same four cells (Cn, Cf, Pn, Pf), main split, bug pool, code
+(`/scratch/inesh/pig_vb/code`, unchanged), frozen prereg3 configuration and weights as their seed-11 runs, in new
+study folders `runs/s3-main-4b-q8-s23`, `-s37`, `runs/s3-main-35b-s23`, `-s37` (`scripts/irel/study3/lane_seeds.sh`).
+They are secondary and exploratory, reported next to the seed-11 results and pooled with them over three seeds, and
+nothing in the confirmatory study 3 analysis changes.
