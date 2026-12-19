@@ -1,5 +1,5 @@
-"""Condition protocols A, B, BP, C, Cplain, S, Splain and exploratory Bhammer, with exact budget accounting
-(FR-COND, FR-BUD). T has no model and lives in `prl.tasks.eligibility`."""
+"""Condition protocols A, B, BP, C, Cplain, S, Splain, exploratory Bhammer, the study 2-4 cells and the study 5
+cascade K, with exact budget accounting (FR-COND, FR-BUD). T has no model and lives in `prl.tasks.eligibility`."""
 from __future__ import annotations
 
 import re
@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from prl.conditions.feedback import route
 from prl.config import sha256_text
+from prl.lean import hints as Hn
 from prl.lean import leantext as LT
 from prl.lean.integrity import locked_names
 from prl.lean.portfolio import expand, load_portfolio
@@ -19,15 +20,22 @@ from prl.models.lmstudio import InfraError
 from prl.tasks.instances import Instance
 from prl.tasks.verina import Family
 
-ALL_CONDITIONS = ("A", "B", "BP", "C", "Cplain", "S", "Splain", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr")
+ALL_CONDITIONS = ("A", "B", "BP", "C", "Cplain", "S", "Splain", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr", "K")
 MODE = {"A": "model_proof", "B": "model_proof", "BP": "portfolio_then_model", "C": "portfolio",
         "Cplain": "portfolio", "S": "portfolio", "Splain": "portfolio", "Bhammer": "model_proof",
         # study 2 ablation: code-only cells use the portfolio, proof cells try the portfolio first (as BP)
         "Cn": "portfolio", "Cf": "portfolio", "Cr": "portfolio", "Pn": "portfolio_then_model",
-        "Pf": "portfolio_then_model"}
+        "Pf": "portfolio_then_model",
+        # study 5 cascade: starts as Cf (code only); see CASCADE
+        "K": "portfolio"}
 ROUND_CONDITIONS = {"C", "Cplain", "S", "Splain"}
 # the study 2 cells all sample one answer per turn, so sampling never differs between them
-SEQUENTIAL = {"B", "BP", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr"}
+SEQUENTIAL = {"B", "BP", "Bhammer", "Cn", "Cf", "Pn", "Pf", "Cr", "K"}
+# Study 5 cascade K: the run behaves exactly as Cf (code only, portfolio proves) until an answer compiles and passes
+# every test but the portfolio cannot prove it. That answer's feedback asks for a proof (prompts/feedback_cascade.txt),
+# and from the next generation on the run behaves exactly as Pf (code + proof, portfolio first, else the model's
+# proof). Same budget as every other condition; the switch happens at most once.
+CASCADE = {"K": ("Cf", "Pf")}
 _IMPORT_LINE = re.compile(r"(?m)^[ \t]*import[ \t]+[^\n]*\n?")
 
 
@@ -141,8 +149,11 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
     b = cfg["budget"]
     budget = Budget(int(b["n_gen"]), int(b["max_total_tokens"]), float(b["max_infer_s"]))
     dec = cfg["decoding"]
-    mode = MODE[cond]
-    want_proof = cond in P.PROOF_CONDITIONS
+    phases = CASCADE.get(cond, (cond,))
+    phase = 0
+    cur = phases[0]
+    mode = MODE[cur]
+    want_proof = cur in P.PROOF_CONDITIONS
     view = P.make_view(fam, inst.start["code_aux"], inst.start["code"], inst.kind)
     wline = inst.witness_line(fam.fn) if inst.kind != "shaping" else None
     tactics = tactic_menu(fam, inst.start["code_aux"], inst.start["code"]) if cond in P.TACTIC_MENU_CONDITIONS else ""
@@ -160,7 +171,7 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
             break
         # ---- one generation
         hist = [] if cond == "A" else history
-        msgs = P.messages(view, cond, wline, hist, hist_turns, tactics)
+        msgs = P.messages(view, cur, wline, hist, hist_turns, tactics)
         prompt_text = "\n".join(m["content"] for m in msgs)
         s = derive_seed(seed, attempt)
         t0 = time.time()
@@ -185,6 +196,8 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
         }
         if cfg.get("normalize_imports"):
             rec["import_lines_removed"] = n_imports
+        if len(phases) > 1:
+            rec["phase"] = cur
         if want_proof and ex.ok:
             rec.update(proof_log(cand))
         if raw_sink is not None:
@@ -201,10 +214,19 @@ def run_condition(cond: str, inst: Instance, fam: Family, model: str, seed: int,
             best = r
         fb = ""
         if cond in SEQUENTIAL:
-            f = route(cond, fam, cand, vr, extract_ok=ex.ok,
-                      witness_line=judge.witness_line(fam, cand, vr) if ex.ok else None)
-            fb = f.text
-            rec["feedback_kind"] = f.kind
+            wl = judge.witness_line(fam, cand, vr) if ex.ok else None
+            if phase + 1 < len(phases) and ex.ok and vr.failure_kind == "proof":
+                # cascade switch: correct-looking code the portfolio cannot prove -> ask for a proof from now on
+                fb = P.cascade_switch(fam.fn, Hn.extract(fam, cand, vr, wl).text.strip())
+                rec["feedback_kind"] = "cascade_switch"
+                phase += 1
+                cur = phases[phase]
+                mode = MODE[cur]
+                want_proof = cur in P.PROOF_CONDITIONS
+            else:
+                f = route(cur, fam, cand, vr, extract_ok=ex.ok, witness_line=wl)
+                fb = f.text
+                rec["feedback_kind"] = f.kind
             history.append((comp.text, fb))
         elif cond in ROUND_CONDITIONS and attempt % k == 0:
             _, btext, bcand, bvr = best

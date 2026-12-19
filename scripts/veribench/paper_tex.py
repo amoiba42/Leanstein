@@ -71,9 +71,9 @@ def procedure(root: Path, main: dict, large: dict | None, prec: pd.DataFrame | N
     return s
 
 
-def precision_tex(prec: pd.DataFrame, est: pd.DataFrame) -> tuple[str, str]:
+def precision_tex(prec: pd.DataFrame, est: pd.DataFrame, seeds: str = "seed 11") -> tuple[str, str]:
     lines = [r"\begin{table}[t]", r"\centering\small",
-             r"\caption{Study 3, precision arm: Qwen3.5-4B at 8 bits (Q8\_0) versus 4 bits (Q4\_K\_M), seed 11, "
+             r"\caption{Study 3, precision arm: Qwen3.5-4B at 8 bits (Q8\_0) versus 4 bits (Q4\_K\_M), " + seeds + ", "
              r"same instances. Family verified-repair rate (\%); difference with 95\% family-cluster bootstrap CI; "
              r"two-sided $p$, unadjusted.}", r"\label{tab:s3prec}",
              r"\begin{tabular}{@{}lrrrrr@{}}", r"\toprule",
@@ -109,8 +109,13 @@ def build(root: Path, split: str) -> str:
     main = _load(root / "results" / "study3")
     if main is None:
         raise SystemExit("results/study3/confirmatory.csv missing: run the study 3 analysis first")
-    large = _load(root / "results" / "study3_large")
-    pfile, efile = root / "results" / "study3" / "precision.csv", root / "results" / "study3" / "precision_estimates.csv"
+    # seeds 23 and 37 of the 35B and 8-bit arms were added after review (prereg3/deviations.md); use all three if present
+    large = _load(root / "results" / "study3_large_3seeds") or _load(root / "results" / "study3_large")
+    pdir = root / "results" / "study3_q8_3seeds" / "precision"
+    seeds3 = (pdir / "precision.csv").exists()
+    if not seeds3:
+        pdir = root / "results" / "study3"
+    pfile, efile = pdir / "precision.csv", pdir / "precision_estimates.csv"
     prec = pd.read_csv(pfile) if pfile.exists() else None
     est = pd.read_csv(efile) if efile.exists() else None
     both = main
@@ -129,7 +134,7 @@ def build(root: Path, split: str) -> str:
     out = [body.replace(old, "").rstrip("\n")]
     out.append(r"\newcommand{\sThreeProcedure}{" + procedure(root, main, large, prec) + "}")
     if prec is not None and est is not None:
-        ptab, pstat = precision_tex(prec, est)
+        ptab, pstat = precision_tex(prec, est, "seeds 11, 23 and 37" if seeds3 else "seed 11")
         out.append(r"\newcommand{\sThreePrecision}{" + ptab + "}")
         out.append(r"\newcommand{\sThreePrecisionStatus}{" + pstat + "}")
         out.append(r"\newcommand{\sThreeResults}{\sThreeTables\sThreePrecision}")

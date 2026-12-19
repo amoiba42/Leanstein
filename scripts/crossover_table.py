@@ -4,8 +4,8 @@ successful runs whose proof the model wrote (not the portfolio). Reads only the 
 
   results/study2/        study 2 (VERINA; Qwen3.5-2B, Qwen3.5-4B, Gemma-4-E4B; seeds 11, 23, 37 / Gemma 11)
   results/study3/        study 3 (VeriBench; Qwen3.5-2B, Qwen3.5-4B; seeds 11, 23, 37)
-  results/study3_q8/     study 3 precision arm (Qwen3.5-4B at 8 bits; seed 11)
-  results/study3_large/  study 3 larger-model arm (Qwen3.5-35B-A3B; seed 11)
+  results/study3_q8_3seeds/     study 3 precision arm (Qwen3.5-4B at 8 bits; seeds 11, 23, 37)
+  results/study3_large_3seeds/  study 3 larger-model arm (Qwen3.5-35B-A3B; seeds 11, 23, 37)
   results/study3_9b/     study 3 post-hoc dense mid-size arm (Qwen3.5-9B; seeds 11, 23, 37), if present
   results/study4/        study 4 (VeriBench; Gemma-4-E4B, Phi-4-mini-instruct, DeepSeek-Prover-V2-7B; seeds 11, 23, 37)
 
@@ -30,7 +30,8 @@ NICE = {**NICE, "qwen3.5-9b": "Qwen3.5-9B", "gemma-4-e4b-it": "Gemma-4-E4B", "ph
 PROOF = ("Pn", "Pf")
 # (study, benchmark, results folder, bits, seeds)
 ARMS = [("2", "VERINA", "study2", "4", "3"), ("3", "VeriBench", "study3", "4", "3"),
-        ("3", "VeriBench", "study3_q8", "8", "1"), ("3", "VeriBench", "study3_large", "4", "1"),
+        # the 8-bit and 35B arms over seeds 11, 23 and 37 (seeds 23 and 37 added after review, prereg3/deviations.md)
+        ("3", "VeriBench", "study3_q8_3seeds", "8", "3"), ("3", "VeriBench", "study3_large_3seeds", "4", "3"),
         ("3", "VeriBench", "study3_9b", "4", "3"), ("4", "VeriBench", "study4", "4", "3")]
 
 

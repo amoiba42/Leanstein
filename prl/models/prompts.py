@@ -10,7 +10,9 @@ from prl.config import PATHS
 CONDITION_TEMPLATE = {"A": "A", "B": "B", "BP": "BP", "Bhammer": "Bhammer", "C": "C", "Cplain": "Cplain", "S": "S",
                       "Splain": "Splain", "natural": "natural",
                       # study 2 ablation (prereg2): {code only, code + proof} x {neutral, friendly prompt}
-                      "Cn": "Cn", "Cf": "Cf", "Pn": "Pn", "Pf": "Pf", "Cr": "Cr"}
+                      "Cn": "Cn", "Cf": "Cf", "Pn": "Pn", "Pf": "Pf", "Cr": "Cr",
+                      # study 5 cascade: starts with Cf's prompt; prl.conditions.protocols switches it to Pf
+                      "K": "Cf"}
 PROOF_CONDITIONS = {"A", "B", "BP", "Bhammer", "Pn", "Pf"}
 TACTIC_MENU_CONDITIONS = {"Bhammer"}  # exploratory arm: B told the frozen portfolio (FR-ANA-9)
 HINT_CONDITIONS = {"C", "S", "Cn", "Cf", "Cr"}
@@ -118,6 +120,12 @@ def feedback(cond: str, *, witness_line: str | None, errors: list[str], hint_tex
     if cond in PLAIN_CONDITIONS:
         return _tmpl("feedback_plain").template.strip()
     raise ValueError(cond)
+
+
+def cascade_switch(fn: str, hint_text: str) -> str:
+    """Study 5 cascade K: the feedback after the first answer that passes every test but that the portfolio
+    cannot prove. From the next turn on the run uses Pf's prompt and feedback."""
+    return _tmpl("feedback_cascade").safe_substitute(fn=fn, hint=hint_text).replace("\n\n\n", "\n").strip()
 
 
 def messages(v: TaskView, cond: str, witness_line: str | None, history: list[tuple[str, str]],

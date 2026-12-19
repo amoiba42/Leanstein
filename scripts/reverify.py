@@ -17,6 +17,7 @@ import argparse
 import gzip
 import json
 import os
+import platform
 import sys
 import threading
 import time
@@ -75,7 +76,8 @@ def summarize(out: Path) -> None:
              "Each successful run's logged code (and, for proof-writing conditions, proof) was given again to the "
              "trusted judge in the condition's mode with the verification cache disabled: static integrity, "
              "compile, visible and hidden tests, locked-specification hash, proof and axioms. No model was called. "
-             "Script: `scripts/reverify.py`. Machine: Windows 11 laptop, Lean 4.24.0, Mathlib v4.24.0.", "",
+             f"Script: `scripts/reverify.py`. Machine: {platform.system()} {platform.release()}, {os.cpu_count()} logical CPUs, "
+             "Lean 4.24.0, Mathlib v4.24.0.", "",
              f"**{ok} of {tot} logged successes re-verify** ({ok / tot:.1%}).", "",
              "| study | model | condition | logged successes | re-verified | same proof source | same closing entry |",
              "|---|---|---|---|---|---|---|"]
@@ -149,7 +151,7 @@ def main() -> None:
                        re_entry=None, same_source=False, same_entry=False, lean_s=0.0)
             return rec
         cand = {k: at.get(k) or "" for k in ("code_aux", "code", "proof_aux", "proof")}
-        mode = MODE[r["condition"]]
+        mode = MODE[at.get("phase") or r["condition"]]  # cascade runs: the mode of the phase that succeeded
         vr = judge.verify(fam(r["family_id"]), cand, mode)
         if vr.infra_error:  # verifier crash: retry once in a fresh worker
             vr = judge.verify(fam(r["family_id"]), cand, mode)
