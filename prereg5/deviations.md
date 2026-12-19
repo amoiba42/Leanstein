@@ -14,3 +14,12 @@ Pf prompt requires) were rejected by the static check `proof_in_code_only_condit
 of the runs. The script now uses the mode of the phase logged with the successful attempt (`phase`: Cf or Pf), and
 the re-verification was repeated in a copy of the study folder (`/scratch/inesh/pig_s5_rv`; prl/ identical, only
 scripts/reverify.py changed) into `results/reverify_study5`. No run, run log or analysis input changed.
+
+## Post-hoc: seeds 23 and 37 for the 35B arm (2026-12-19, exploratory)
+
+A reviewer noted that study 5's secondary 35B arm ran seed 11 only, while study 3's 35B arm now has seeds 11, 23
+and 37 (prereg3/deviations.md), so the cross-study figure compares a one-seed K with a three-seed code-only point.
+We add K runs of Qwen3.5-35B-A3B with seeds 23 and 37 on the same 454 instances, with study 5's frozen code and
+configuration unchanged, logged here before those runs. They start only when a device has 26 GB free. The arm stays
+secondary and exploratory: it is compared with study 3's 35B runs of the same seeds by
+scripts/study5_35b_3seeds.py (written now, before the runs), never in the Holm family of H5a/H5b.
