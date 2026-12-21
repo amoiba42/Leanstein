@@ -1,0 +1,6 @@
+# Study 3 (VeriBench) exclusion list. VeriBench families are screened mechanically before any run
+# (scripts/veribench/build_families.py, results/veribench/summary.md); no family is excluded by hand.
+# Entries may be added before `prl freeze` only, and each addition is logged in deviations.md.
+version: 1
+veribench_commit: b47942cf
+exclusions: []

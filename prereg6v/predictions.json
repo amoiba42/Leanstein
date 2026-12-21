@@ -1,0 +1,41 @@
+{
+ "benchmark": "verina",
+ "rule": {
+  "share_low": 0.01,
+  "share_high": 0.05,
+  "min_pilot_successes": 10
+ },
+ "share_on": "natural-bug instances of the main split, Pn and Pf, successful runs",
+ "arms": [
+  {
+   "model": "qwen3.5-2b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_study2/runs/s2-main-2b"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_study2/runs/s2-main-2b": "d4f2e199e66471e453c1f3bab6a2304c80772c710f6259bcfaa53b74aafe325a"
+   },
+   "natural_proof_successes": 21,
+   "natural_model_proved": 0,
+   "share": 0.0,
+   "mutant_proof_successes": 214,
+   "mutant_model_proved": 0,
+   "prediction": "NI"
+  },
+  {
+   "model": "qwen3.5-4b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_study2/runs/s2-main-4b"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_study2/runs/s2-main-4b": "19ffeb88fc4a644c5e11152992ea04fc6b438416fb5e82ac1f80fa97657724b6"
+   },
+   "natural_proof_successes": 27,
+   "natural_model_proved": 0,
+   "share": 0.0,
+   "mutant_proof_successes": 337,
+   "mutant_model_proved": 3,
+   "prediction": "NI"
+  }
+ ]
+}

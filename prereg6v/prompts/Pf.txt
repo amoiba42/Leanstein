@@ -1,0 +1,5 @@
+The current implementation is incorrect. Write a correct implementation that is also simple enough for Lean's automatic tactics (simp, omega, grind, aesop, induction) to prove the theorem, and a proof of the theorem.
+Prefer structural recursion that follows the structure of the specification, pattern matching, and plain arithmetic in the specification's types. Avoid partial definitions, imperative loops and unnecessary helper functions.
+Output exactly two ```lean blocks:
+1. The complete definition `def $fn ...` (you may put helper definitions before it).
+2. `theorem ${fn}_spec_satisfied ... := by` followed by the tactic proof (you may put helper lemmas before it).

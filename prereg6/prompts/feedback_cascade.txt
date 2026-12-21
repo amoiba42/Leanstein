@@ -1,0 +1,5 @@
+Your implementation compiles and passes every test, but Lean's automatic tactics could not prove the theorem.
+$hint
+Now also prove it. Output exactly two ```lean blocks:
+1. The complete definition `def $fn ...` (keep it, or change it if that makes the proof easier; you may put helper definitions before it).
+2. `theorem ${fn}_spec_satisfied ... := by` followed by the tactic proof (you may put helper lemmas before it).

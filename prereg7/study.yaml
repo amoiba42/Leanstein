@@ -1,0 +1,76 @@
+# Study 7 configuration (VeriBench, reasoning on). Used with PRL_PREREG=prereg7 from the study 7 code folder: study 5's
+# code plus three changes for reasoning models (prereg7/analysis_plan.md): '-think' model keys served with reasoning on,
+# the client not sending reasoning_effort=none for them, and conversation history without reasoning text.
+study_id: prl-study7
+
+lean:
+  wall_guard_s: 120        # per Lean request; hang protection only (proof decisions use heartbeats); must be >= 50
+                           # portfolio entries get max(30, wall_guard_s / 4) each
+  workers: 0               # 0 = derive from free RAM at start (prl.lean.runner.auto_workers), max 6
+  mem_limit_gb: 4          # Windows Job Object cap per Lean worker (Mathlib alone needs ~1.8-2.7 GB)
+  test_heartbeats: 0       # 0 = Lean default for test guards
+  batch_wall_s: 20         # dataset building: wall guard per candidate test run (mutants may not terminate)
+
+budget:                    # per (instance, condition, model, seed); first binding cap ends the run
+  n_gen: 8
+  max_total_tokens: 100000   # reasoning tokens count against the budget
+  max_completion_tokens: 4608   # per generation: up to 3,072 reasoning tokens (server budget) + 1,536 for the answer
+  max_infer_s: 1000000   # lifted, as in study 6
+
+decoding: {temperature: 0.7, top_p: 0.95, reasoning_effort: model-default}   # reasoning on ('-think' keys)
+c_round_k: 2               # C/Cplain/S/Splain sample k candidates per feedback round
+history_turns: 2           # previous turns kept verbatim in the conversation (all conditions)
+seeds: [11]
+
+models:                    # the study 3 GGUF files of Qwen3.5-4B and 9B (Q4_K_M), served with reasoning on
+  primary: [qwen3.5-4b-think, qwen3.5-9b-think]
+  secondary: []
+  specialist: []
+  natural_generators: [qwen3.5-0.8b, qwen3.5-9b]   # study 3's bug sources (data reused, nothing regenerated)
+
+# Ablation (study 2a): {code only, code + proof} x {neutral, automation-friendly prompt}. All four cells sample one
+# answer per turn and get C's structural hint (the proof cells also see their own proof's Lean errors).
+# C and BP are re-run unchanged as anchors to study 1 (C vs Cf: pairs; BP vs Pn: feedback = "BP+").
+conditions: [Cf, Pf, K]      # run together in one job per model
+normalize_imports: true      # delete `import` lines before the static scan (all conditions)
+specialist_conditions: [A, B]
+shaping_conditions: [S, Splain]
+# No exploratory arm in study 3 (study 2's Cr is not repeated).
+exploratory_conditions: []
+crosseval_conditions: [B]          # FR-ANA-7: B attempts re-verified through C's pipeline (secondary)
+
+# VeriBench splits: pilot drawn proportionally from each VeriBench set (scripts/veribench/make_splits.py); no held-out
+# split, because study 3 is itself the out-of-benchmark check. Same seed as studies 1 and 2.
+splits: {pilot_n: 20, heldout_frac: 0.0, seed: 2026}
+mutants_per_family: 2
+hidden_tests: {per_family: 30, seed: 7, candidates_factor: 4}
+natural: {samples: 4, per_family_per_generator: 1}   # resample cap (G13)
+
+bugs:
+  # Primary (confirmatory) bug pool, decided before any result (G1): natural bugs if they cover at least
+  # `min_natural_families` eligible families of the confirmatory split, otherwise natural ∪ mutant.
+  # Mutants are always also reported separately (controlled, per-operator analysis).
+  primary: natural
+  min_natural_families: 60
+  fallback: natural+mutant
+
+energy:
+  cpu_watts_per_thread: 5.47     # AMD Threadripper PRO 7975WX, 350 W TDP / 64 threads (estimate)
+  grid_kg_co2_per_kwh: 0.716     # India CEA grid average (estimate)
+
+analysis:
+  subset: {families: 60, seed: 7}   # study 7: VeriBench main families drawn by analysis/subset.py
+  bootstrap: 10000
+  permutations: 100000
+  alpha: 0.05
+  seed: 99
+  revert_distance: 0.15
+  audit_frac: 0.10               # plus every success carrying a degeneracy flag (G11)
+  study2:                        # same non-inferiority margin as studies 2 to 4 (family-rate fraction)
+    margin: 0.05
+  power:                         # pre-freeze simulation from the study 3 pilot, at alpha / 4
+    target: 0.80
+    sims: 500
+    permutations: 999
+    seed: 4242
+    n_max: 600

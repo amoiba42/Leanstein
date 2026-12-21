@@ -1,8 +1,10 @@
 """Figure for the paper: code only minus code + proof (points, 90% CI) against the share of the code + proof row's
 successful runs whose proof the model wrote, for every arm of studies 2 to 4, plus the cascade K of study 5 minus the
-same code + proof row, placed at the share of that model's study 3 arm. Reads only the analysis outputs (the rows of
-scripts/crossover_table.py and results/study5/confirmatory.csv). Writes paper_issta/crossover_figure.tex
-(\\crossFigure, pgfplots). Usage: python scripts/crossover_figure.py [--root .]
+same code + proof row, placed at the share of that model's study 3 arm (the 35B arm over seeds 11, 23 and 37, from
+results/study5_35b_3seeds), plus study 6's VeriBench arms (code row and K, each minus the proof row, at the share
+the arm showed in study 6). Reads only the analysis outputs (the rows of scripts/crossover_table.py,
+results/study5/confirmatory.csv, results/study5_35b_3seeds/summary.csv, results/study6/{confirmatory,cascade}.csv).
+Writes paper_issta/crossover_figure.tex (\\crossFigure, pgfplots). Usage: python scripts/crossover_figure.py [--root .]
 """
 from __future__ import annotations
 
@@ -24,34 +26,54 @@ def main() -> int:
     rs = rows(root)
     share3 = {r["model"]: r["share"] for r in rs if r["study"] == "3" and r["bits"] == "4"}
     k = pd.read_csv(root / "results" / "study5" / "confirmatory.csv")
+    k35 = pd.read_csv(root / "results" / "study5_35b_3seeds" / "summary.csv")
+    k35 = k35[k35.contrast == "K - proof row"].iloc[0]
+    k = k.set_index("model")
+    assert k35["ci"] == "90%"
+    for c, s in (("diff", "diff"), ("ci90_lo", "ci_lo"), ("ci90_hi", "ci_hi")):
+        k.loc["qwen3.5-35b-a3b", c] = k35[s]
+    k = k.reset_index()
+    c6 = pd.read_csv(root / "results" / "study6" / "confirmatory.csv")
+    c6 = c6[c6.benchmark == "veribench"].set_index("model")
+    k6 = pd.read_csv(root / "results" / "study6" / "cascade.csv")
+    k6 = k6[k6.benchmark == "veribench"].set_index("model")
 
     def pt(x: float, y: float, lo: float, hi: float) -> str:
         return f"({100 * x:.2f},{100 * y:.2f}) -= (0,{100 * (y - lo):.2f}) += (0,{100 * (hi - y):.2f})"
 
     code = [pt(r["share"], r["diff"], r["ci90_lo"], r["ci90_hi"]) for r in rs]
     casc = [pt(share3[c.model], c["diff"], c.ci90_lo, c.ci90_hi) for _, c in k.iterrows() if c.model in share3]
+    code6 = [pt(r.study6_share, r["diff"], r.ci90_lo, r.ci90_hi) for _, r in c6.iterrows()]
+    casc6 = [pt(c6.loc[m, "study6_share"], r["diff"], r.ci90_lo, r.ci90_hi) for m, r in k6.iterrows()]
     L = [r"\begin{figure}[t]", r"\centering",
          r"\begin{tikzpicture}",
          r"\begin{axis}[width=0.78\linewidth, height=5.2cm, xmin=-1.5, xmax=26, ymin=-30, ymax=10,",
          r"  xlabel={Share of successful code + proof runs whose proof the model wrote (\%)},",
          r"  ylabel={Difference to code + proof (points)}, label style={font=\footnotesize},",
-         r"  tick label style={font=\footnotesize}, legend style={font=\footnotesize, at={(0.03,0.05)}, anchor=south west},",
+         r"  tick label style={font=\footnotesize}, legend columns=2, legend style={font=\scriptsize, at={(0.03,0.05)}, anchor=south west},",
          r"  grid=major, grid style={gray!20}]",
          r"\addplot[gray, dashed, forget plot] coordinates {(-1.5,0) (26,0)};",
          r"\addplot[gray!60, dotted, forget plot] coordinates {(-1.5,-5) (26,-5)};",
          r"\addplot[only marks, mark=*, mark size=1.8pt, black, error bars/.cd, y dir=both, y explicit]",
          "  coordinates {" + " ".join(code) + "};",
-         r"\addlegendentry{code only (studies 2--4, 11 arms)}",
+         r"\addlegendentry{code only, studies 2--4}",
          r"\addplot[only marks, mark=square*, mark size=1.8pt, blue!70!black, error bars/.cd, y dir=both, y explicit]",
          "  coordinates {" + " ".join(casc) + "};",
-         r"\addlegendentry{cascade \K{} (study 5, 4 Qwen3.5 models)}",
+         r"\addlegendentry{cascade \K, study 5}",
+         r"\addplot[only marks, mark=o, mark size=2.2pt, red!70!black, error bars/.cd, y dir=both, y explicit]",
+         "  coordinates {" + " ".join(code6) + "};",
+         r"\addlegendentry{code only, study 6}",
+         r"\addplot[only marks, mark=square, mark size=2.2pt, orange!80!black, error bars/.cd, y dir=both, y explicit]",
+         "  coordinates {" + " ".join(casc6) + "};",
+         r"\addlegendentry{cascade \K, study 6}",
          r"\end{axis}", r"\end{tikzpicture}",
-         r"\caption{Code only loses in proportion to how often the model's own proofs succeed, and the cascade does not. "
-         r"Each point is one arm: the difference to the code + proof row (Pn, Pf) in family verified-repair rate, with "
-         r"90\% CI, against the share of that row's successful runs whose proof the model wrote. Cascade points sit at "
-         r"the share of the same model's study 3 arm. The dotted line is the 5-point non-inferiority margin.}",
+         r"\caption{Code only loses in proportion to how often the model's own proofs succeed; the cascade loses far "
+         r"less. Each point is one arm's difference to the code + proof row in family verified-repair rate (90\% CI). "
+         r"Study 5 cascade points sit at the share of the model's study 3 arm (35B: three seeds), study 6 points (VeriBench natural bugs) "
+         r"at the share in study 6. Dotted: the 5-point margin.}",
          r"\label{fig:cross}", r"\end{figure}"]
-    t = ("% Generated by scripts/crossover_figure.py from results/study2*, study3*, study4, study5. Do not edit.\n"
+    t = ("% Generated by scripts/crossover_figure.py from results/study2*, study3*, study4, study5, study5_35b_3seeds,"
+         " study6. Do not edit.\n"
          + r"\newcommand{\crossFigure}{" + "\n".join(L) + "}\n")
     (root / "paper_issta" / "crossover_figure.tex").write_text(t, encoding="utf-8", newline="\n")
     print(t)

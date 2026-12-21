@@ -1,0 +1,96 @@
+{
+ "benchmark": "veribench",
+ "rule": {
+  "share_low": 0.01,
+  "share_high": 0.05,
+  "min_pilot_successes": 10
+ },
+ "share_on": "natural-bug instances of the main split, Pn and Pf, successful runs",
+ "arms": [
+  {
+   "model": "qwen3.5-2b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_vb/code/runs/s3-main-2b"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_vb/code/runs/s3-main-2b": "06852f4acd38c1fa0370a3be33131c594e8dccf5c1dc3ff84ef475b9960a3155"
+   },
+   "natural_proof_successes": 122,
+   "natural_model_proved": 0,
+   "share": 0.0,
+   "mutant_proof_successes": 932,
+   "mutant_model_proved": 0,
+   "prediction": "NI"
+  },
+  {
+   "model": "qwen3.5-4b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b": "e5b4e1928fce48cb79552889442ca7d47d37fcd2d07c75e45a9902bcb56b3098"
+   },
+   "natural_proof_successes": 162,
+   "natural_model_proved": 4,
+   "share": 0.024691358024691357,
+   "mutant_proof_successes": 1292,
+   "mutant_model_proved": 90,
+   "prediction": "none (share between thresholds)"
+  },
+  {
+   "model": "qwen3.5-9b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_vb/code/runs/s3-main-9b-a",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-9b-b"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_vb/code/runs/s3-main-9b-a": "bcab67fa046406684dde22eb03e8e9f30535839ca779697e9b5cc1a6ecb66cde",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-9b-b": "c18ffadd3fbe303931c54a7df3d482038fbcded0420078668d0fc821798fef36"
+   },
+   "natural_proof_successes": 172,
+   "natural_model_proved": 4,
+   "share": 0.023255813953488372,
+   "mutant_proof_successes": 1322,
+   "mutant_model_proved": 94,
+   "prediction": "none (share between thresholds)"
+  },
+  {
+   "model": "qwen3.5-4b-q8",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8-s23",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8-s37"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8": "026f54e13768f023d7aa89969874c42619f8223b8753df1a9f63aee5d1545f86",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8-s23": "4031c6ebe8ae25741343b245456e50f825805fcad5cc3fe6bb9822e7ec466022",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-4b-q8-s37": "4482eb4269a35ed790642ba2f10e92ad3d09be1b755f28180a71d543fe8dca9e"
+   },
+   "natural_proof_successes": 171,
+   "natural_model_proved": 10,
+   "share": 0.05847953216374269,
+   "mutant_proof_successes": 1407,
+   "mutant_model_proved": 214,
+   "prediction": "BEHIND"
+  },
+  {
+   "model": "qwen3.5-35b-a3b",
+   "calibration_dirs": [
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b-s23",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b-s37"
+   ],
+   "runs_sha256": {
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b": "685fd2af67b0af03782043682f6b260a0464aee524ea270667d1987cdb706b32",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b-s23": "5b59421a38c2fd5c7ced23499227c09d71e949eeaa12284b976760a1ef640b22",
+    "/scratch/inesh/pig_vb/code/runs/s3-main-35b-s37": "f5e6955efe70b45b586c688a411879a979d9e6d6ea466d174f6c62e7b1f12b28"
+   },
+   "natural_proof_successes": 219,
+   "natural_model_proved": 44,
+   "share": 0.2009132420091324,
+   "mutant_proof_successes": 1646,
+   "mutant_model_proved": 394,
+   "prediction": "BEHIND"
+  }
+ ]
+}
