@@ -51,6 +51,6 @@ S=s2tok-4b-s11,s2tok-4b-s23,s2tok-4b-s37
   && $PY scripts/reverify.py --summary --out results/reverify_study2_tokcap ) >> $L/after.log 2>&1 \
   || { log "reverify FAILED"; exit 1; }
 log "reverified"
-( cd $D && $PY scripts/study2_analysis.py --study runs/s2tok-4b-s11,runs/s2tok-4b-s23,runs/s2tok-4b-s37 \
-  --name study2_tokcap --models qwen3.5-4b --no-tex ) >> $L/after.log 2>&1 || { log "analysis FAILED"; exit 1; }
+( cd $D && $PY scripts/study2_analysis.py --study runs/s2tok-4b-s11,runs/s2tok-4b-s23,runs/s2tok-4b-s37 --tag tokcap \
+  ) >> $L/after.log 2>&1 || { log "analysis FAILED"; exit 1; }
 log "S2TOK_DONE"
