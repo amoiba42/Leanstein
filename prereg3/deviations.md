@@ -125,3 +125,19 @@ with seeds 23 and 37 on the same four cells (Cn, Cf, Pn, Pf), main split, bug po
 study folders `runs/s3-main-4b-q8-s23`, `-s37`, `runs/s3-main-35b-s23`, `-s37` (`scripts/irel/study3/lane_seeds.sh`).
 They are secondary and exploratory, reported next to the seed-11 results and pooled with them over three seeds, and
 nothing in the confirmatory study 3 analysis changes.
+
+## Post-hoc check: the 1,536-token completion cap on VeriBench (2026-12-22, exploratory)
+
+Logged before any of its runs, in response to a review comment asking for the completion-cap check of study 2
+(`prereg2/deviations.md`, same date) on VeriBench too. Study 3's four 2x2 cells (Cn, Cf, Pn, Pf) are re-run for
+Qwen3.5-4B (seeds 11, 23, 37, main split, bug pool as frozen) with `budget.max_completion_tokens` 1536 -> 4096 and,
+as in the study 2 check, without the inference-time cap (`budget.max_infer_s` 600 -> 1000000); the 8 generations
+and the 48k-token budget per run are unchanged. Because a longer completion needs more context, the copied harness
+loads the model with 16,384 tokens of context per parallel slot instead of 8,192 (`prl/models/lmstudio.py`,
+`ensure_loaded` default); context size does not change sampling. Code, data, prompts, portfolio and judge are
+otherwise byte for byte those of `/scratch/inesh/pig_vb/code` (copied to `/data/inesh_s3tok`,
+`scripts/irel/study3_tokcap/`). Each seed and cell runs as its own study folder (`runs/s3tok-4b-s<seed>-<cell>`).
+The runs carry `prereg=unfrozen`, are exploratory, never replace the confirmatory runs, and are compared with study
+3's runs of the same cells, seeds and families (H1 at the 5-point margin, token ratio as H2), reporting the calls cut
+at the new cap and the runs the 48k-token budget stopped. Since two caps change at once, a change in the verdict
+would not say which cap caused it.
