@@ -63,3 +63,18 @@ study 2's code, data, prompts, portfolio and judge byte for byte (copied from th
 `/scratch/inesh/pig_s2nt`, `scripts/irel/study2_notime/`), Qwen3.5-4B with seeds 11, 23 and 37 and Gemma-4-E4B with
 seed 11, main split. The runs carry `prereg=unfrozen` because the copied configuration differs from the frozen one in
 that value. They are exploratory, never replace the confirmatory runs, and are reported as a sensitivity check.
+
+## Post-hoc check: the 1,536-token completion cap (2026-12-22, exploratory)
+
+Logged before any of its runs, in response to a review comment. The per-generation cap of 1,536 completion tokens
+cut 15.6% of Qwen3.5-4B's proof-cell completions on VERINA against 2.8% of its code-cell ones
+(`results/review3/caps/`), so it could handicap proof writing. To measure this, study 2's four 2x2 cells are re-run
+for Qwen3.5-4B (seeds 11, 23, 37, main split) with `budget.max_completion_tokens` 1536 -> 4096 in every cell. The
+base is the no-time-cap re-run above (`budget.max_infer_s` 1000000), so the only difference from those runs is the
+completion cap; the 8 generations and the 48k-token budget per run are unchanged. Because a longer completion needs
+more context, the copied harness loads the model with 16,384 tokens of context per parallel slot instead of 8,192
+(`prl/models/lmstudio.py`, `ensure_loaded` default); context size does not change sampling. Code, data, prompts,
+portfolio and judge are otherwise byte for byte those of `/scratch/inesh/pig_s2nt` (copied to `/data/inesh_s2tok`,
+`scripts/irel/study2_tokcap/`). The runs carry `prereg=unfrozen`, are exploratory, never replace the confirmatory
+runs, and are compared with the no-time-cap re-run of the same cells, seeds and families (H1 at the 5-point margin,
+token ratio as H2), reporting how many runs the 48k-token budget stopped.
