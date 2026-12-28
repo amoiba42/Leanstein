@@ -38,3 +38,7 @@ research-paper-writing.skill.zip
 
 # venue plan: names the target conference, so it stays local during double-anonymous review
 docs/conference_paper_plan.md
+
+# local review notes and venue notes (not part of the project)
+/review
+/Submission

@@ -24,8 +24,38 @@ estimated by a post-hoc calibration on our slice: C 2.6 kJ per verified repair v
 whole study about 3.1 kWh). D-5 discloses five families without hidden tests, D-6 the post-review maintenance and
 D-7 the post-study re-verification of every logged success (all 1,858 re-verify, [`results/reverify/summary.md`](results/reverify/summary.md)) and the exploratory tables below.
 
-**Paper:** [`paper/main.pdf`](paper/main.pdf) (source in [`paper/`](paper), numbers from [`results/`](results)) ·
-mid-submission report: [`report/progress_report.pdf`](report/progress_report.pdf).
+**Paper:** [`course/paper/main.pdf`](course/paper/main.pdf) (source in [`course/paper/`](course/paper), numbers from [`results/`](results)) ·
+mid-submission report: [`course/report/progress_report.pdf`](course/report/progress_report.pdf).
+
+## Repository layout
+
+```
+Leanstein/
+├── prl/              harness (Python package, CLI `prl`): tasks, Lean judge and portfolio, models, conditions, driver, analysis
+├── lean_env/         pinned Lean project (Lean 4.24.0, Mathlib v4.24.0) and the verification server PrlRepl.lean
+├── tests/            unit and Lean integration tests
+├── scripts/          analyses, re-verification, table generators; scripts/irel/ holds the job scripts as run on the GPU server
+├── prereg/           frozen inputs of the course study (config, prompts, portfolio, hints, FREEZE.json, deviations.md)
+├── prereg2/ … prereg7/  configurations of the follow-up studies (kept at the top level: code and logs refer to these paths)
+├── data/             VERINA-derived tasks: families, hidden tests, buggy instances, splits
+├── runs/             run logs (runs.jsonl per run, attempts.jsonl[.gz] per model call)
+├── results/          every table and number, regenerated from runs/ by `prl analyze`
+├── audit_blind/      blinded audit packet and rater sheets
+├── docs/             design documents, ADRs, requirements, code-shape catalogue (index: docs/README.md)
+└── course/           course deliverables: reports, slides, demo video, course paper (index: course/README.md)
+```
+
+```mermaid
+flowchart LR
+  V["VERINA<br/>189 tasks"] --> D["data/<br/>families, bugs,<br/>hidden tests, splits"]
+  D --> R["prl run<br/>model writes code (C)<br/>or code + proof (A, B, BP)"]
+  P["prereg/<br/>frozen config,<br/>prompts, portfolio"] --> R
+  R --> J["Lean judge<br/>compile, tests, proof,<br/>portfolio, hidden tests"]
+  J -->|feedback| R
+  J --> L[("runs/<br/>append-only logs")]
+  L --> A["prl analyze"] --> RES["results/"] --> C["course/paper,<br/>course/report"]
+```
+
 
 ## C against BP
 
@@ -81,6 +111,7 @@ section "Limitations".
 | [`docs/implementation_plan.md`](docs/implementation_plan.md) | Features, phases, statuses |
 | [`docs/feasibility.md`](docs/feasibility.md) | Phase-0 evidence from development; study probes are in `results/phase0_*.json` |
 | [`prereg/`](prereg) | Frozen study inputs: config, portfolio, hints, prompts, deviation log |
+| [`course/`](course/README.md) | Course deliverables: progress and final reports, slides, demo video, course paper |
 
 ## Verify this project
 

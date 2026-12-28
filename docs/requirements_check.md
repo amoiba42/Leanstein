@@ -209,8 +209,8 @@ touched, and no run, verdict or confirmatory number changed.
 | Many successes are easy (reverts) | Exploratory paired test of C against B and BP on the 85 families whose reference the portfolio cannot prove: C beats B for all three models | [`results/exploratory_shaping.md`](../results/exploratory_shaping.md) ([`scripts/exploratory_shaping.py`](../scripts/exploratory_shaping.py)) |
 | Code-shape catalogue and case studies missing | 15 real before/after cases, chosen deterministically from `runs/main/` | [`docs/code_shapes.md`](code_shapes.md) ([`scripts/code_shapes_catalogue.py`](../scripts/code_shapes_catalogue.py)) |
 | Thin pool of real bugs | Natural-only and mutant-only results shown side by side in the paper (table "Exploratory robustness checks") and the README; stated as a limitation | `results/rq1_main.md` |
-| Small scale; energy estimated | "Limitations" section in the paper; energy removed from the abstract's headline, tokens lead | `paper/main.tex` |
-| Paper not in the repository | `paper/` and `report/` (removed by the 2026-11-07 clean-up) restored and rebuilt | `paper/main.pdf`, `report/progress_report.pdf` |
+| Small scale; energy estimated | "Limitations" section in the paper; energy removed from the abstract's headline, tokens lead | `course/paper/main.tex` |
+| Paper not in the repository | `paper/` and `report/` (removed by the 2026-11-07 clean-up) restored and rebuilt | `course/paper/main.pdf`, `course/report/progress_report.pdf` (moved under `course/` on 2026-12-28) |
 | Server address in the repository | removed from `scripts/irel/README.md` (it remains in older commits) | |
 
 Also affected: SR-STAT-7 now also has the `ref_auto` stratum (exploratory); SR-MECH-1..4 has the case catalogue.

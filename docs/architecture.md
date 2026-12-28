@@ -170,7 +170,7 @@ flowchart LR
   RUN --> RU[(runs.jsonl<br/>one line per run)]
   AT & RU --> AN["prl analyze<br/>(pure function)"] --> R["results/ tables (md, csv)"]
   AT --> RV["scripts/reverify.py"] --> RR["results/reverify"]
-  R --> P["paper/results_tables.tex"]
+  R --> P["course/paper/results_tables.tex"]
 ```
 
 Logs are written one atomic line at a time and never rewritten. A run is complete if and only if its line exists
