@@ -13,10 +13,6 @@ runs/*/raw/
 # over GitHub's 100 MB limit: committed as attempts.jsonl.gz (prl reads either)
 runs/main/attempts.jsonl
 
-# ISSTA 2027 submission draft: the repository is public and review is double-anonymous, so the draft stays local
-# until the review ends. Its numbers all regenerate from results/ (scripts/study2_analysis.py,
-# scripts/veribench/paper_tex.py, scripts/crossover_table.py).
-paper_issta/
 
 # LaTeX build files, wherever a paper is built
 *.aux
@@ -27,18 +23,17 @@ paper_issta/
 
 # blinded audit: the key links items to conditions, models and earlier verdicts; keep it away from raters
 results/audit_blind/key.csv
-# raw rater replies as pasted (cleaned copies are in audit_blind/sheets_2026-12-11/)
-/rater1
-/rater2
-/rater3
 
-# writing-guide skill, not part of the project
-research-paper-writing/
-research-paper-writing.skill.zip
 
 # venue plan: names the target conference, so it stays local during double-anonymous review
 docs/conference_paper_plan.md
 
-# local review notes and venue notes (not part of the project)
-/review
-/Submission
+# Local-only folders (never pushed: this repository is public and the papers are under double-anonymous review)
+# research/     the private research repository (its own git remote): VeriBench data, all run logs, the papers
+# submissions/  the submission PDFs
+# notes/        review notes, venue notes, raw rater replies (cleaned copies: audit_blind/sheets_2026-12-11/),
+#               the writing-guide skill
+/research/
+/submissions/
+/notes/
+/WORKSPACE.md
