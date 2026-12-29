@@ -9,7 +9,6 @@ logs and results stay at the top level; these documents describe them.
 | [`report/progress_report.pdf`](report/progress_report.pdf) | progress report (source: `report/progress_report.tex`) |
 | [`report/final_report.pdf`](report/final_report.pdf) | final report (source: `report/final_report.tex`, style in `report/style.tex`) |
 | [`Prove_Less_Repair_Better_Report.pdf`](Prove_Less_Repair_Better_Report.pdf) | plain-language project report ("Prove less, repair better") |
-| [`PIG_Study_Guide.pdf`](PIG_Study_Guide.pdf) | viva study guide |
 | [`paper/main.pdf`](paper/main.pdf) | course paper; `paper/main_acm.pdf` is the ACM-format version |
 | [`presentation/`](presentation) | slide decks (`PIG_Deck`, `PIG_Final_Deck`, PDF and PPTX) |
 | [`demo/PIG_Demo.mp4`](demo/PIG_Demo.mp4) | three-minute demo video |
