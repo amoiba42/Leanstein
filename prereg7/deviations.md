@@ -19,3 +19,10 @@ and server launcher as their seed-11 runs, in new study folders `runs/s7-4b-s23`
 (`scripts/irel/study7/seeds.sh`). The confirmatory study 7 result stays the seed-11 analysis; the three-seed result
 is exploratory and reported next to it (H7a at the 5-point margin and the cost ratio, family score averaged over
 seeds as in studies 2 to 5). The reasoning-off comparison stays on seed 11, the only seed of its study 5 controls.
+
+## Post hoc diagnostic after review (2026-12-29, exploratory)
+
+Added after the results, in response to reviews; no run was added or changed. `scripts/diagnostics/
+cascade_switch.py` compares K's runs that switched to the proof prompt with Pf on the same instance and seed, given
+the generations K had left, and counts completions cut at the completion-token cap in each. Output:
+`results/diagnostics/cascade_switch.csv`.
