@@ -1,5 +1,5 @@
 """Study 2 analysis (run with PRL_PREREG=prereg2, on IREL): confirmatory H1/H2, secondary comparisons, cell table.
-Writes results/study2/{confirmatory,secondary,cells}.csv and summary.md, and paper_issta/study2_results.tex.
+Writes results/study2/{confirmatory,secondary,cells}.csv and summary.md, and paper/study2_results.tex.
 
 Usage: PRL_PREREG=prereg2 python scripts/study2_analysis.py --study runs/s2-main-2b,runs/s2-main-4b,runs/s2-main-gemma
 """
@@ -101,8 +101,8 @@ def main() -> int:
         + _md_table(res["confirmatory"]) + "\n## Secondary\n\n" + _md_table(res["secondary"])
         + "\n## Cells\n\n" + _md_table(res["cells"]), encoding="utf-8")
     if not a.tag and not a.no_tex and a.name == "study2":
-        ensure_dir(ROOT / "paper_issta")
-        (ROOT / "paper_issta" / "study2_results.tex").write_text(tex(res, a.split), encoding="utf-8")
+        ensure_dir(ROOT / "paper")
+        (ROOT / "paper" / "study2_results.tex").write_text(tex(res, a.split), encoding="utf-8")
     print((out / "summary.md").read_text(encoding="utf-8"))
     return 0
 

@@ -1,4 +1,4 @@
-"""Study 3 paper macros: writes paper_issta/study3_results.tex from the study 3 output files (run after the pipeline,
+"""Study 3 paper macros: writes paper/study3_results.tex from the study 3 output files (run after the pipeline,
 on IREL, PRL_PREREG=prereg3). Every number comes from these files; nothing is typed in by hand.
 
 Reads
@@ -153,7 +153,7 @@ def main() -> int:
     a = ap.parse_args()
     root = Path(a.root)
     text = build_study2(root) if a.study == 2 else build(root, a.split)
-    out = Path(a.out) if a.out else root / "paper_issta" / f"study{a.study}_" f"{'procedure' if a.study == 2 else 'results'}.tex"
+    out = Path(a.out) if a.out else root / "paper" / f"study{a.study}_" f"{'procedure' if a.study == 2 else 'results'}.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(text)

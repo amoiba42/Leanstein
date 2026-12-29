@@ -9,8 +9,8 @@ successful runs whose proof the model wrote (not the portfolio). Reads only the 
   results/study3_9b/     study 3 post-hoc dense mid-size arm (Qwen3.5-9B; seeds 11, 23, 37), if present
   results/study4/        study 4 (VeriBench; Gemma-4-E4B, Phi-4-mini-instruct, DeepSeek-Prover-V2-7B; seeds 11, 23, 37)
 
-Writes paper_issta/crossover_table.tex (\\crossTable) and prints the rows.
-Usage: python scripts/crossover_table.py [--root .] [--out paper_issta/crossover_table.tex]
+Writes paper/crossover_table.tex (\\crossTable) and prints the rows.
+Usage: python scripts/crossover_table.py [--root .] [--out paper/crossover_table.tex]
 """
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def main() -> int:
     rs = rows(root)
     for r in rs:
         print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()})
-    out = Path(a.out) if a.out else root / "paper_issta" / "crossover_table.tex"
+    out = Path(a.out) if a.out else root / "paper" / "crossover_table.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(tex(rs), encoding="utf-8", newline="\n")
     return 0

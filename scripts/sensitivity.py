@@ -14,7 +14,7 @@ For every arm (benchmark x model x precision) it reports:
                the code + proof row's successful runs whose proof the model wrote.
   tokens.csv   code / proof token ratios per verified repair, per run and per model call (attempt), with 95%
                family-bootstrap CIs.
-Writes results/sensitivity/*.csv, summary.md and paper_issta/sensitivity.tex.
+Writes results/sensitivity/*.csv, summary.md and paper/sensitivity.tex.
 
 Usage: python scripts/sensitivity.py [--root .] [--arms s2,s3,q8,35b,9b]
 """
@@ -272,7 +272,7 @@ def main() -> int:
         md += [f"## {k}\n", _md_table(v) if not v.empty else "(none)\n"]
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
     if not a.no_tex:
-        tex_out = root / "paper_issta" / "sensitivity.tex"
+        tex_out = root / "paper" / "sensitivity.tex"
         tex_out.parent.mkdir(parents=True, exist_ok=True)
         tex_out.write_text(tex(res), encoding="utf-8", newline="\n")
     print("\n".join(md))

@@ -1,6 +1,6 @@
 """Study 5 table for the paper: the cascade K against the code + proof row (H5a, H5b) and the code-only row, with
 the phase in which K's successes arose. Reads only results/study5/{confirmatory,secondary,phases}.csv (written by
-prereg5/analysis/analyze.py on the GPU workstation). Writes paper_issta/study5_table.tex (\\sFiveTable).
+prereg5/analysis/analyze.py on the GPU workstation). Writes paper/study5_table.tex (\\sFiveTable).
 Usage: python scripts/study5_table.py [--root .]
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ def main() -> int:
     a = ap.parse_args()
     root = Path(a.root)
     t = tex(root)
-    (root / "paper_issta" / "study5_table.tex").write_text(t, encoding="utf-8", newline="\n")
+    (root / "paper" / "study5_table.tex").write_text(t, encoding="utf-8", newline="\n")
     print(t)
     return 0
 

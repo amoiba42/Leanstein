@@ -3,8 +3,8 @@
   results/study4/predictions.json   pilot shares and predictions (pushed before any main run)
   results/study4/confirmatory.csv   main-run comparison per arm (prereg4/analysis/analyze.py)
 
-Writes paper_issta/study4_table.tex (\\sFourTable) and prints the rows.
-Usage: python scripts/study4_table.py [--root .] [--out paper_issta/study4_table.tex]
+Writes paper/study4_table.tex (\\sFourTable) and prints the rows.
+Usage: python scripts/study4_table.py [--root .] [--out paper/study4_table.tex]
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def main() -> int:
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     root = Path(a.root)
-    out = Path(a.out) if a.out else root / "paper_issta" / "study4_table.tex"
+    out = Path(a.out) if a.out else root / "paper" / "study4_table.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(tex(root), encoding="utf-8", newline="\n")
     return 0
